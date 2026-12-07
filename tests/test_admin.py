@@ -4,6 +4,7 @@ from fastapi.testclient import TestClient
 from hermes_cinema import db
 from hermes_cinema.admin import app as admin
 from hermes_cinema.db.films import upsert_film
+from hermes_cinema.sources.letterboxd_csv import import_export
 
 AUTH = ("admin", "secret")
 
@@ -64,3 +65,30 @@ def test_import_upload(client, export_zip):
 def test_import_rejects_bad_files(client, name, content, message):
     response = client.post("/import", auth=AUTH, files={"file": (name, content)})
     assert message in response.text
+
+
+@pytest.fixture
+def loaded(client, export_zip):
+    conn = db.connect(admin.settings.db_path)
+    import_export(conn, export_zip)
+    conn.close()
+    return client
+
+
+@pytest.mark.parametrize("tab", ["watched", "diary", "watchlist", "films", "cache", "unknown"])
+def test_browse_tabs(loaded, tab):
+    response = loaded.get("/browse", params={"tab": tab}, auth=AUTH)
+    assert response.status_code == 200
+    assert "<html" in response.text
+
+
+def test_browse_search_partial(loaded):
+    response = loaded.get(
+        "/browse",
+        params={"tab": "watched", "q": "alie"},
+        headers={"HX-Request": "true", "HX-Target": "table"},
+        auth=AUTH,
+    )
+    assert "<html" not in response.text
+    assert "1 résultat" in response.text and "Alien" in response.text
+    assert "Heat" not in response.text
