@@ -1,0 +1,30 @@
+name: Bug
+description: Something broken (scraper, MCP tool, cron, WhatsApp delivery…)
+labels: ["type: bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs / error message
+      render: text
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - letterboxd-taste MCP
+        - cinema-catalog MCP
+        - admin UI
+        - database
+        - scraping
+        - Hermes / WhatsApp

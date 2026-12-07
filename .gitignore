@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+
+# Secrets
+.env
+
+# Data (personal)
+data/*
+!data/.gitkeep
+*.db
+*.db-journal
+*.sqlite
+*.csv
+*.zip
+
+# Local tooling
+.claude/settings.local.json
+notes.md
+notes/
+.DS_Store
+.vscode/
+.idea/

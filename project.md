@@ -1,0 +1,87 @@
+# Assistant ciné personnel (agent Hermes)
+
+Agent Hermes installé sur le serveur, qui connaît mes goûts cinéma grâce à Letterboxd et me conseille des films via un canal WhatsApp.
+
+## Fonctionnalités
+
+| Fonction | Déclenchement | Contenu |
+|---|---|---|
+| **« Ce soir »** | commande WhatsApp | 5 films disponibles **sur les plateformes de streaming**, classés selon mes goûts et ma watchlist, avec la plateforme et un court résumé des critiques |
+| **Sorties nationales du mercredi** | auto, chaque mercredi | les nouveautés en salle qui collent à mes goûts, avec les horaires du CGR local pour les films qui y sont. Résumé des critiques |
+| **Bilan hebdo** | auto, chaque semaine | films vus, notes, stats de la semaine, avec résumé perso |
+| **Bilan mensuel** | auto, chaque mois | stats du mois (nombre, notes moyennes, genres, réalisateurs…), avec résumé perso |
+
+## Sources de données
+
+- **Letterboxd** (source de vérité pour mes goûts personnels) : pas d'API publique, donc
+  - **export CSV** importé à la main une première fois → historique complet (films vus, notes, watchlist).
+  - **flux RSS** du profil → mises à jour du journal et des notes (≈ 50 dernières entrées). Chaque item contient `tmdb:movieId` : jointure directe avec TMDB, sans matching par titre.
+  - watchlist : ré-import CSV manuel, scraping léger en appoint (attention : Cloudflare peut bloquer l'IP du VPS).
+- **TMDB** : fiches films (genres, réalisateurs), sorties en France (`release_dates`), et **disponibilité streaming FR** via `/movie/{id}/watch/providers` et `/discover/movie?watch_region=FR` (données fournies par JustWatch, attribution obligatoire). → Pas de scraper JustWatch.
+- **AlloCiné** (scraping) : critiques presse et spectateurs, **séances du CGR local** (AlloCiné liste les horaires par cinéma), et sorties de la semaine en complément de TMDB.
+
+Les goûts (films vus, notes, genres, réalisateurs préférés) sont stockés sur le serveur dans une base **SQLite**, rafraîchie régulièrement. Les données externes (disponibilité streaming, séances, critiques) y sont mises en cache (TTL ≈ 24 h).
+
+## Serveurs MCP
+
+Deux serveurs MCP (Python, SDK `mcp`), exposés à Hermes :
+
+| Serveur | Rôle | Outils |
+|---|---|---|
+| **`letterboxd-taste`** | mes données perso (SQLite) | `get_diary(from, to)`, `get_watchlist()`, `get_stats(period)`, `get_taste_profile()` (genres/réalisateurs préférés), `refresh_from_rss()` |
+| **`cinema-catalog`** | données externes (TMDB, AlloCiné) | `streaming_candidates(tmdb_ids)`, `releases_this_week()`, `showtimes(cinema, date)`, `reviews(movie)`, `movie_details(tmdb_id)` |
+
+Les deux serveurs partagent la même base SQLite (perso + cache).
+
+## Interface web d'administration
+
+Petite interface dédiée **uniquement à la gestion du projet** (pas de recommandations dedans) :
+
+- import du CSV Letterboxd (upload du zip d'export)
+- consultation du contenu de la base (films vus, notes, watchlist, cache)
+- état des sources : dernier refresh RSS, dernier scraping AlloCiné, erreurs
+- boutons de rafraîchissement manuel
+
+Stack : **FastAPI + Jinja2 (+ HTMX)**, protégée (auth basique derrière HTTPS, ou accès uniquement via tunnel SSH/Tailscale).
+
+## Stack technique
+
+- **Serveur** : le VPS PulseHeberge (Debian), avec Hermes.
+- **Agent** : Hermes Agent, connecté aux deux serveurs MCP.
+- **Base** : SQLite.
+- **WhatsApp** : passerelle intégrée d'Hermes (pont Baileys, type WhatsApp Web) : appairage par QR code (`hermes whatsapp`), aucun compte Meta. Non officielle : risque de blocage, donc numéro dédié conseillé, et liste blanche avec `WHATSAPP_ALLOWED_USERS`.
+- **Envois automatiques** : le cron intégré d'Hermes, qui tourne dans la passerelle et livre directement sur WhatsApp.
+
+## Rôle du LLM
+
+| Tâche | LLM | Script (déterministe) |
+|---|---|---|
+| Récupérer les données (RSS, TMDB, AlloCiné) | | ✅ |
+| Calculer les stats (nombre, moyennes, top genres/réalisateurs) | | ✅ |
+| Filtrer les films disponibles (streaming, séances du jour) | | ✅ |
+| Pré-scorer les candidats (genres, réalisateurs, note TMDB) | | ✅ |
+| Classer les ~15 meilleurs candidats selon mes goûts et ma watchlist | ✅ | |
+| Résumer les critiques presse et spectateurs | ✅ | |
+| Expliquer en une phrase pourquoi un film me correspond | ✅ | |
+| Rédiger les bilans hebdo/mensuel (« résumé perso ») | ✅ | |
+| Comprendre la commande WhatsApp (« ce soir ») | ✅ | |
+
+**-> Les scripts fournissent des données, et le LLM choisit, résume et rédige**.
+
+« Ce soir » : candidats = watchlist ∩ disponible en streaming FR (cache 24 h), pré-score déterministe, puis ~15 candidats envoyés au LLM (pas toute la watchlist).
+
+## Étapes
+
+0. **Initialisation** : structure du repo (`src/hermes_cinema/servers/letterboxd_taste/`, `servers/cinema_catalog/`, `admin/`, `db/`, `tests/`), `pyproject.toml` (uv), `.gitignore` (`.env`, `*.db`, exports CSV), `.env.example` (clé TMDB, etc.), README, création du dépôt GitHub et premier push.
+1. **Base de goûts** : schéma SQLite, import CSV Letterboxd, refresh RSS, enrichissement TMDB.
+2. **Interface admin** : import CSV, consultation de la base, état des sources.
+3. **MCP `letterboxd-taste`** + **bilans hebdo/mensuel** (cron Hermes → WhatsApp).
+4. **MCP `cinema-catalog`** (TMDB) + **« Ce soir »**.
+5. **Sorties du mercredi** + séances CGR via AlloCiné.
+6. **Critiques AlloCiné**.
+
+## Points d'attention
+
+- Le scraping (Letterboxd watchlist, AlloCiné) peut casser si les sites changent : prévoir des tests simples (smoke test quotidien) et un message d'erreur clair sur WhatsApp.
+- Rester léger sur la fréquence des requêtes, s'appuyer sur le cache SQLite.
+- Ne jamais commiter `.env`, la base SQLite ni les exports CSV Letterboxd.

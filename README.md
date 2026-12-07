@@ -1,0 +1,48 @@
+# Hermes Cinema
+
+Personal cinema assistant running on [Hermes Agent](https://github.com/NousResearch/hermes-agent). It learns tastes from Letterboxd and recommends films over WhatsApp:
+
+- **"Ce soir"**: 5 films available on French streaming platforms, ranked by taste and watchlist.
+- **Wednesday releases**: new theatrical releases matching tastes, with local CGR showtimes.
+- **Weekly / monthly recaps**: films watched, ratings, stats.
+
+Full specification (French): [project.md](project.md).
+
+## Architecture
+
+```
+WhatsApp ── Hermes Agent (cron + gateway)
+                 ├── MCP letterboxd-taste  ──┐
+                 └── MCP cinema-catalog    ──┼── SQLite (tastes + cache)
+Admin web UI (FastAPI) ─────────────────────┘
+Sources: Letterboxd (CSV + RSS), TMDB, AlloCiné
+```
+
+| Path | Content |
+|---|---|
+| `src/hermes_cinema/db/` | SQLite schema and access |
+| `src/hermes_cinema/servers/letterboxd_taste/` | MCP server: diary, watchlist, stats, taste profile |
+| `src/hermes_cinema/servers/cinema_catalog/` | MCP server: TMDB, streaming availability, releases, showtimes, reviews |
+| `src/hermes_cinema/admin/` | Admin web UI: CSV import, DB browser, source status |
+| `tests/` | Tests |
+
+## Setup
+
+Requires Python 3.11+ and [uv](https://docs.astral.sh/uv/).
+
+```bash
+uv sync
+cp .env.example .env   # fill in keys
+uv run pytest
+uv run ruff check .
+```
+
+## Contributing
+
+- Gitflow: `feature/*` branches from `develop`, PR into `develop`; releases merged into `main`.
+- Conventional Commits.
+- `main` and `develop` are protected: changes go through pull requests with passing CI.
+
+## Credits
+
+Streaming availability data provided by [JustWatch](https://www.justwatch.com) via [TMDB](https://www.themoviedb.org). This product uses the TMDB API but is not endorsed or certified by TMDB.
