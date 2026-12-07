@@ -3,6 +3,7 @@ from fastapi.testclient import TestClient
 
 from hermes_cinema import db
 from hermes_cinema.admin import app as admin
+from hermes_cinema.admin import sources
 from hermes_cinema.db.films import upsert_film
 from hermes_cinema.sources.letterboxd_csv import import_export
 
@@ -92,3 +93,28 @@ def test_browse_search_partial(loaded):
     assert "<html" not in response.text
     assert "1 résultat" in response.text and "Alien" in response.text
     assert "Heat" not in response.text
+
+
+def test_sources_page(loaded):
+    response = loaded.get("/sources", auth=AUTH)
+    assert response.status_code == 200
+    assert "Letterboxd (RSS)" in response.text and "letterboxd_csv" in response.text
+
+
+def test_refresh_source_ok(client, monkeypatch):
+    monkeypatch.setattr(sources.letterboxd_rss, "refresh", lambda conn: 7)
+    response = client.post("/sources/letterboxd_rss/refresh", auth=AUTH)
+    assert "mise à jour terminée" in response.text and "7 entrées lues" in response.text
+
+
+def test_refresh_source_error(client, monkeypatch):
+    def boom(conn):
+        raise ValueError("TMDB_API_KEY is not set")
+
+    monkeypatch.setattr(sources.tmdb, "enrich", boom)
+    response = client.post("/sources/tmdb/refresh", auth=AUTH)
+    assert "échec" in response.text and "TMDB_API_KEY is not set" in response.text
+
+
+def test_refresh_unknown_source(client):
+    assert client.post("/sources/letterboxd_csv/refresh", auth=AUTH).status_code == 404

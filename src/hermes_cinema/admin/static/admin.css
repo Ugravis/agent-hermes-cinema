@@ -84,3 +84,13 @@ td.poster img { width: 32px; height: 48px; object-fit: cover; border-radius: 3px
 td.excerpt { max-width: 320px; color: var(--muted); }
 .pager { display: flex; gap: 1rem; align-items: center; justify-content: center; margin: 1rem 0; }
 td.date { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sources { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: .75rem; }
+.source { display: flex; flex-direction: column; gap: .25rem; }
+.source p { margin: .25rem 0; }
+.source button, .source > a { align-self: flex-start; margin-top: auto; }
+.source-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.source-head h2 { margin: 0; font-size: 1rem; }
+#sources-panel > .card { margin-bottom: 1rem; }
+#import-result:not(:empty) { margin-top: 1rem; }
+.card > h2:first-child { margin-top: 0; }
+.card form, form.card { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
