@@ -14,7 +14,7 @@
       {% set links = [("dashboard", "/", "Tableau de bord"), ("import", "/import", "Import"),
                       ("browse", "/browse", "Base"), ("sources", "/sources", "Sources")] %}
       {% for key, href, label in links %}
-        <a href="{{ href }}" {% if page == key %}aria-current="page"{% endif %}>{{ label }}</a>
+        <a href="{{ href }}" {% if nav == key %}aria-current="page"{% endif %}>{{ label }}</a>
       {% endfor %}
     </nav>
   </header>

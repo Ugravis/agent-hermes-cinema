@@ -1,64 +1,25 @@
 """Admin web UI: FastAPI + Jinja2 + HTMX, behind HTTP basic auth."""
 
-import secrets
-import sqlite3
 import tempfile
 import zipfile
-from collections.abc import Iterator
 from pathlib import Path
-from typing import Annotated
 
-from fastapi import Depends, FastAPI, HTTPException, Request, UploadFile, status
-from fastapi.security import HTTPBasic, HTTPBasicCredentials
+from fastapi import Depends, FastAPI, Request, UploadFile
 from fastapi.staticfiles import StaticFiles
-from fastapi.templating import Jinja2Templates
 
-from hermes_cinema import db
-from hermes_cinema.config import settings
+from hermes_cinema.admin import browse
+from hermes_cinema.admin.deps import HERE, Conn, render, require_auth
+from hermes_cinema.config import settings  # noqa: F401  (patched in tests)
 from hermes_cinema.sources.letterboxd_csv import import_export
-
-HERE = Path(__file__).parent
-templates = Jinja2Templates(directory=HERE / "templates")
-security = HTTPBasic(realm="hermes-cinema")
-
-
-def require_auth(credentials: Annotated[HTTPBasicCredentials, Depends(security)]) -> str:
-    if not settings.admin_password:
-        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "ADMIN_PASSWORD is not set")
-    user_ok = secrets.compare_digest(credentials.username.encode(), settings.admin_user.encode())
-    pass_ok = secrets.compare_digest(
-        credentials.password.encode(), settings.admin_password.encode()
-    )
-    if not (user_ok and pass_ok):
-        raise HTTPException(
-            status.HTTP_401_UNAUTHORIZED,
-            "Invalid credentials",
-            headers={"WWW-Authenticate": 'Basic realm="hermes-cinema"'},
-        )
-    return credentials.username
-
-
-def get_conn() -> Iterator[sqlite3.Connection]:
-    conn = db.connect(settings.db_path)
-    try:
-        yield conn
-    finally:
-        conn.close()
-
-
-Conn = Annotated[sqlite3.Connection, Depends(get_conn)]
 
 app = FastAPI(title="Hermes Cinema admin", docs_url=None, redoc_url=None)
 app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
+app.include_router(browse.router)
 
 
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
-
-
-def render(request: Request, name: str, **context):
-    return templates.TemplateResponse(request, name, context)
 
 
 STATS = {
@@ -78,7 +39,7 @@ def dashboard(request: Request, conn: Conn):
         "SELECT source, status, started_at, items, error FROM source_runs "
         "WHERE id IN (SELECT max(id) FROM source_runs GROUP BY source) ORDER BY source"
     ).fetchall()
-    return render(request, "dashboard.html", stats=stats, runs=runs, page="dashboard")
+    return render(request, "dashboard.html", stats=stats, runs=runs, nav="dashboard")
 
 
 MAX_UPLOAD_BYTES = 20 * 1024 * 1024
@@ -86,7 +47,7 @@ MAX_UPLOAD_BYTES = 20 * 1024 * 1024
 
 @app.get("/import", dependencies=[Depends(require_auth)])
 def import_form(request: Request):
-    return render(request, "import.html", page="import")
+    return render(request, "import.html", nav="import")
 
 
 @app.post("/import", dependencies=[Depends(require_auth)])

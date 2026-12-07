@@ -73,3 +73,14 @@ button:disabled { opacity: .6; cursor: progress; }
 .htmx-request button, button.htmx-request { opacity: .6; cursor: progress; }
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 1rem 1.25rem; }
 .alert-error { color: var(--error); }
+
+.tabs { display: flex; gap: 1.25rem; border-bottom: 1px solid var(--border); margin-bottom: 1rem; }
+.tabs a { color: var(--muted); text-decoration: none; padding: .4rem 0; margin-bottom: -1px; }
+.tabs a[aria-current="page"] { color: var(--text); border-bottom: 2px solid var(--accent); }
+.toolbar { margin-bottom: .5rem; }
+.toolbar input[type="search"] { width: min(420px, 100%); }
+td.poster { width: 44px; padding: .25rem .5rem; }
+td.poster img { width: 32px; height: 48px; object-fit: cover; border-radius: 3px; display: block; }
+td.excerpt { max-width: 320px; color: var(--muted); }
+.pager { display: flex; gap: 1rem; align-items: center; justify-content: center; margin: 1rem 0; }
+td.date { white-space: nowrap; font-variant-numeric: tabular-nums; }

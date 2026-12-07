@@ -1,0 +1,53 @@
+<p class="muted">{{ total }} résultat{{ "s" if total != 1 }}{% if q %} pour « {{ q }} »{% endif %}</p>
+
+{% if rows %}
+<table>
+  <thead>
+    <tr>
+      {% for header, field, kind in spec.columns %}
+        <th {% if kind in ("num", "rating", "bool") %}class="num"{% endif %}>{{ header }}</th>
+      {% endfor %}
+    </tr>
+  </thead>
+  <tbody>
+  {% for row in rows %}
+    <tr>
+      {% for header, field, kind in spec.columns %}
+        {% set value = row[field] %}
+        {% if kind == "poster" %}
+          <td class="poster">{% if value %}<img src="https://image.tmdb.org/t/p/w92{{ value }}" alt="" loading="lazy">{% endif %}</td>
+        {% elif kind == "list" %}
+          <td>{{ value | json_list }}</td>
+        {% elif kind == "rating" %}
+          <td class="num">{{ "%g" | format(value) if value is not none else "" }}</td>
+        {% elif kind == "bool" %}
+          <td class="num">{{ "✓" if value else "" }}</td>
+        {% elif kind == "num" %}
+          <td class="num">{{ value if value is not none else "" }}</td>
+        {% elif kind == "date" %}
+          <td class="date">{{ value or "" }}</td>
+        {% elif kind == "excerpt" %}
+          <td class="excerpt" title="{{ value or '' }}">{{ (value or "") | truncate(80) }}</td>
+        {% else %}
+          <td>{{ value if value is not none else "" }}</td>
+        {% endif %}
+      {% endfor %}
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+{% if pages > 1 %}
+<nav class="pager">
+  {% if page > 1 %}
+    <a href="/browse?tab={{ tab }}&q={{ q | urlencode }}&page={{ page - 1 }}"
+       hx-get="/browse?tab={{ tab }}&q={{ q | urlencode }}&page={{ page - 1 }}" hx-target="#table" hx-push-url="true">← Précédent</a>
+  {% endif %}
+  <span class="muted">Page {{ page }} / {{ pages }}</span>
+  {% if page < pages %}
+    <a href="/browse?tab={{ tab }}&q={{ q | urlencode }}&page={{ page + 1 }}"
+       hx-get="/browse?tab={{ tab }}&q={{ q | urlencode }}&page={{ page + 1 }}" hx-target="#table" hx-push-url="true">Suivant →</a>
+  {% endif %}
+</nav>
+{% endif %}
+{% endif %}
