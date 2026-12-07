@@ -1,0 +1,20 @@
+{% if error %}
+<p class="card alert-error">{{ error }}</p>
+{% else %}
+<div class="card">
+  <h2>Import terminé</h2>
+  <table>
+    <tbody>
+      {% for key, label in [("films", "Films en base"), ("diary_entries", "Visionnages (journal)"),
+                            ("reviews", "Critiques"), ("ratings", "Notes"), ("likes", "Coups de cœur"),
+                            ("watchlist", "Watchlist")] %}
+        <tr><td>{{ label }}</td><td class="num">{{ report[key] }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% if report.missing_files %}
+    <p class="alert-error">Fichiers absents de l'export : {{ report.missing_files | join(", ") }}</p>
+  {% endif %}
+  <p class="muted">Étape suivante : <a href="/sources">enrichir les films avec TMDB</a>.</p>
+</div>
+{% endif %}

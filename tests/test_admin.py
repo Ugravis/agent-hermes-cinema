@@ -42,3 +42,25 @@ def test_dashboard(client):
     assert response.status_code == 200
     assert "Tableau de bord" in response.text
     assert "tmdb" in response.text
+
+
+def test_import_page(client):
+    assert 'name="file"' in client.get("/import", auth=AUTH).text
+
+
+def test_import_upload(client, export_zip):
+    files = {"file": ("letterboxd.zip", export_zip.read_bytes(), "application/zip")}
+    response = client.post("/import", auth=AUTH, files=files)
+    assert response.status_code == 200
+    assert "Import terminé" in response.text
+    conn = db.connect(admin.settings.db_path)
+    assert conn.execute("SELECT count(*) FROM films").fetchone()[0] == 3
+
+
+@pytest.mark.parametrize(
+    ("name", "content", "message"),
+    [("notes.txt", b"x", ".zip"), ("export.zip", b"not a zip", "illisible")],
+)
+def test_import_rejects_bad_files(client, name, content, message):
+    response = client.post("/import", auth=AUTH, files={"file": (name, content)})
+    assert message in response.text

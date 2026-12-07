@@ -2,17 +2,20 @@
 
 import secrets
 import sqlite3
+import tempfile
+import zipfile
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Annotated
 
-from fastapi import Depends, FastAPI, HTTPException, Request, status
+from fastapi import Depends, FastAPI, HTTPException, Request, UploadFile, status
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from hermes_cinema import db
 from hermes_cinema.config import settings
+from hermes_cinema.sources.letterboxd_csv import import_export
 
 HERE = Path(__file__).parent
 templates = Jinja2Templates(directory=HERE / "templates")
@@ -76,3 +79,30 @@ def dashboard(request: Request, conn: Conn):
         "WHERE id IN (SELECT max(id) FROM source_runs GROUP BY source) ORDER BY source"
     ).fetchall()
     return render(request, "dashboard.html", stats=stats, runs=runs, page="dashboard")
+
+
+MAX_UPLOAD_BYTES = 20 * 1024 * 1024
+
+
+@app.get("/import", dependencies=[Depends(require_auth)])
+def import_form(request: Request):
+    return render(request, "import.html", page="import")
+
+
+@app.post("/import", dependencies=[Depends(require_auth)])
+async def import_upload(request: Request, conn: Conn, file: UploadFile):
+    error, report = None, None
+    data = await file.read(MAX_UPLOAD_BYTES + 1)
+    if not (file.filename or "").lower().endswith(".zip"):
+        error = "Le fichier doit être l'export Letterboxd au format .zip."
+    elif len(data) > MAX_UPLOAD_BYTES:
+        error = "Fichier trop volumineux (20 Mo max)."
+    else:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "export.zip"
+            path.write_bytes(data)
+            try:
+                report = import_export(conn, path)
+            except zipfile.BadZipFile:
+                error = "Archive zip illisible."
+    return render(request, "partials/import_result.html", report=report, error=error)
