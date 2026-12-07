@@ -16,6 +16,9 @@ dependencies = [
     "pydantic-settings>=2.4",
 ]
 
+[project.scripts]
+hermes-cinema = "hermes_cinema.cli:main"
+
 [dependency-groups]
 dev = [
     "pytest>=8.0",
