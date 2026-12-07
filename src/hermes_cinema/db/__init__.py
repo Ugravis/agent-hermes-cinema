@@ -14,7 +14,8 @@ def connect(path: Path | str | None = None) -> sqlite3.Connection:
     path = Path(path or settings.db_path)
     if str(path) != ":memory:":
         path.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(path)
+    # One connection per request in the admin UI, but FastAPI may hop threads within it.
+    conn = sqlite3.connect(path, check_same_thread=False)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     conn.execute("PRAGMA journal_mode = WAL")

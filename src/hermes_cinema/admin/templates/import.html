@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Import{% endblock %}
+{% block content %}
+<h1>Import Letterboxd</h1>
+<p class="muted">
+  Export depuis Letterboxd : <em>Settings → Data → Export your data</em>.
+  Déposez le <code>.zip</code> tel quel. L'import est idempotent ; la watchlist est remplacée par celle de l'export.
+</p>
+
+<form class="card" hx-post="/import" hx-encoding="multipart/form-data"
+      hx-target="#import-result" hx-disabled-elt="find button">
+  <input type="file" name="file" accept=".zip" required>
+  <button type="submit">Importer</button>
+</form>
+
+<div id="import-result"></div>
+{% endblock %}
