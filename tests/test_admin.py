@@ -3,7 +3,7 @@ from fastapi.testclient import TestClient
 
 from hermes_cinema import db
 from hermes_cinema.admin import app as admin
-from hermes_cinema.admin import sources
+from hermes_cinema.admin import deps, sources
 from hermes_cinema.db.films import upsert_film
 from hermes_cinema.sources.letterboxd_csv import import_export
 
@@ -118,3 +118,28 @@ def test_refresh_source_error(client, monkeypatch):
 
 def test_refresh_unknown_source(client):
     assert client.post("/sources/letterboxd_csv/refresh", auth=AUTH).status_code == 404
+
+
+def test_browse_tab_counts_and_links(loaded):
+    conn = db.connect(admin.settings.db_path)
+    conn.execute("UPDATE films SET tmdb_id = 348 WHERE lb_title = 'Alien'")
+    conn.commit()
+    text = loaded.get("/browse", params={"tab": "watched"}, auth=AUTH).text
+    assert '<span class="count">2</span>' in text  # 2 watched films
+    assert '<span class="count">3</span>' in text  # 3 films
+    assert 'href="https://boxd.it/a1"' in text  # Letterboxd URI from CSV
+    assert "https://www.themoviedb.org/movie/348" in text
+    assert 'href="/films/' in text
+
+
+def test_film_links_fallback():
+    assert deps.film_links(None, 348)[0] == ("Letterboxd", "https://letterboxd.com/tmdb/348/")
+    assert deps.film_links(None, None) == []
+
+
+def test_film_page(loaded):
+    conn = db.connect(admin.settings.db_path)
+    film_id = conn.execute("SELECT id FROM films WHERE lb_title = 'Alien'").fetchone()[0]
+    text = loaded.get(f"/films/{film_id}", auth=AUTH).text
+    assert "Alien" in text and "Great, tense." in text and "4.5 / 5" in text
+    assert loaded.get("/films/9999", auth=AUTH).status_code == 404
