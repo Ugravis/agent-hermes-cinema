@@ -42,7 +42,8 @@ Petite interface dédiée **uniquement à la gestion du projet** (pas de recomma
 - état des sources : dernier refresh RSS, dernier scraping AlloCiné, erreurs
 - boutons de rafraîchissement manuel
 
-Stack : **FastAPI + Jinja2 (+ HTMX)**, protégée (auth basique derrière HTTPS, ou accès uniquement via tunnel SSH/Tailscale).
+- **Code** : Python, **FastAPI + Jinja2 + HTMX** (rendu côté serveur, pas de build front), dans `src/hermes_cinema/admin/`. Même codebase et même SQLite que les MCP.
+- **Où** : conteneur Docker (`compose.yml`) sur le VPS, exposé uniquement sur `127.0.0.1:8000`. Accès via tunnel SSH (`ssh -L 8000:127.0.0.1:8000 vps`) ou Tailscale, auth basique en plus. En local : même conteneur sous **OrbStack**.
 
 ## Stack technique
 
@@ -72,7 +73,7 @@ Stack : **FastAPI + Jinja2 (+ HTMX)**, protégée (auth basique derrière HTTPS,
 
 ## Étapes
 
-0. **Initialisation** : structure du repo (`src/hermes_cinema/servers/letterboxd_taste/`, `servers/cinema_catalog/`, `admin/`, `db/`, `tests/`), `pyproject.toml` (uv), `.gitignore` (`.env`, `*.db`, exports CSV), `.env.example` (clé TMDB, etc.), README, création du dépôt GitHub et premier push.
+0. **Initialisation** : structure du repo (`src/hermes_cinema/mcp_servers/letterboxd_taste/`, `mcp_servers/cinema_catalog/`, `admin/`, `db/`, `tests/`), `pyproject.toml` (uv), `.gitignore` (`.env`, `*.db`, exports CSV), `.env.example` (clé TMDB, etc.), README, création du dépôt GitHub et premier push.
 1. **Base de goûts** : schéma SQLite, import CSV Letterboxd, refresh RSS, enrichissement TMDB.
 2. **Interface admin** : import CSV, consultation de la base, état des sources.
 3. **MCP `letterboxd-taste`** + **bilans hebdo/mensuel** (cron Hermes → WhatsApp).

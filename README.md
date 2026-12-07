@@ -21,8 +21,8 @@ Sources: Letterboxd (CSV + RSS), TMDB, AlloCiné
 | Path | Content |
 |---|---|
 | `src/hermes_cinema/db/` | SQLite schema and access |
-| `src/hermes_cinema/servers/letterboxd_taste/` | MCP server: diary, watchlist, stats, taste profile |
-| `src/hermes_cinema/servers/cinema_catalog/` | MCP server: TMDB, streaming availability, releases, showtimes, reviews |
+| `src/hermes_cinema/mcp_servers/letterboxd_taste/` | MCP server: diary, watchlist, stats, taste profile |
+| `src/hermes_cinema/mcp_servers/cinema_catalog/` | MCP server: TMDB, streaming availability, releases, showtimes, reviews |
 | `src/hermes_cinema/admin/` | Admin web UI: CSV import, DB browser, source status |
 | `tests/` | Tests |
 
@@ -35,6 +35,12 @@ uv sync
 cp .env.example .env   # fill in keys
 uv run pytest
 uv run ruff check .
+```
+
+Admin UI in a container (local: [OrbStack](https://orbstack.dev), VPS: Docker):
+
+```bash
+docker compose up -d --build   # http://127.0.0.1:8000/health
 ```
 
 ## Contributing
