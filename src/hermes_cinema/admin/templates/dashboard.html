@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Tableau de bord{% endblock %}
+{% block content %}
+<h1>Tableau de bord</h1>
+
+<section class="tiles">
+  {% for key, label in [("films", "Films"), ("watched", "Vus"), ("diary", "Visionnages"),
+                        ("rated", "Notés"), ("watchlist", "Watchlist"), ("no_tmdb", "Sans TMDB")] %}
+    <div class="tile">
+      <span class="tile-label">{{ label }}</span>
+      <span class="tile-value">{{ stats[key] }}</span>
+    </div>
+  {% endfor %}
+</section>
+
+<h2>Dernières mises à jour</h2>
+{% if runs %}
+<table>
+  <thead><tr><th>Source</th><th>Statut</th><th>Date (UTC)</th><th class="num">Éléments</th><th>Erreur</th></tr></thead>
+  <tbody>
+  {% for run in runs %}
+    <tr>
+      <td>{{ run.source }}</td>
+      <td><span class="badge badge-{{ run.status }}">{{ run.status }}</span></td>
+      <td>{{ run.started_at }}</td>
+      <td class="num">{{ run.items }}</td>
+      <td class="muted">{{ run.error or "" }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="muted">Aucune mise à jour pour l'instant. Commencez par <a href="/import">importer l'export Letterboxd</a>.</p>
+{% endif %}
+{% endblock %}
