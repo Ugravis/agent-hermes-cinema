@@ -51,6 +51,12 @@ uv run hermes-cinema refresh-rss                                   # latest diar
 uv run hermes-cinema enrich                                        # TMDB ids, genres, directors
 ```
 
+Admin UI (basic auth from `ADMIN_USER` / `ADMIN_PASSWORD`):
+
+```bash
+uv run uvicorn hermes_cinema.admin.app:app --reload   # http://127.0.0.1:8000
+```
+
 ## Contributing
 
 - Gitflow: `feature/*` branches from `develop`, PR into `develop`; releases merged into `main`.
