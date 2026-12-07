@@ -1,0 +1,52 @@
+{% if flash %}
+<p class="card {{ '' if flash.ok else 'alert-error' }}">
+  <strong>{{ sources[flash.source].label }}</strong> :
+  {{ "mise à jour terminée" if flash.ok else "échec" }} — {{ flash.message }}
+</p>
+{% endif %}
+
+<section class="sources">
+  {% for key, source in sources.items() %}
+    {% set run = last.get(key) %}
+    <div class="card source">
+      <div class="source-head">
+        <h2>{{ source.label }}</h2>
+        {% if run %}<span class="badge badge-{{ run.status }}">{{ run.status }}</span>{% endif %}
+      </div>
+      <p class="muted">{{ source.description }}</p>
+      {% if run %}
+        <p>Dernière exécution : <span class="date">{{ run.started_at }}</span> UTC · {{ run.items }} éléments</p>
+        {% if run.error %}<p class="alert-error">{{ run.error }}</p>{% endif %}
+      {% else %}
+        <p class="muted">Jamais exécutée.</p>
+      {% endif %}
+      {% if source.refresh %}
+        <button hx-post="/sources/{{ key }}/refresh" hx-target="#sources-panel"
+                hx-disabled-elt="this">Rafraîchir</button>
+      {% else %}
+        <a href="/import">Importer un export →</a>
+      {% endif %}
+    </div>
+  {% endfor %}
+</section>
+
+<h2>Historique</h2>
+{% if history %}
+<table>
+  <thead><tr><th>Source</th><th>Statut</th><th>Début (UTC)</th><th>Fin (UTC)</th><th class="num">Éléments</th><th>Erreur</th></tr></thead>
+  <tbody>
+  {% for run in history %}
+    <tr>
+      <td>{{ run.source }}</td>
+      <td><span class="badge badge-{{ run.status }}">{{ run.status }}</span></td>
+      <td class="date">{{ run.started_at }}</td>
+      <td class="date">{{ run.finished_at or "" }}</td>
+      <td class="num">{{ run.items }}</td>
+      <td class="muted">{{ run.error or "" }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="muted">Aucune exécution.</p>
+{% endif %}

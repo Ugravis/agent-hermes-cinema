@@ -7,7 +7,7 @@ from pathlib import Path
 from fastapi import Depends, FastAPI, Request, UploadFile
 from fastapi.staticfiles import StaticFiles
 
-from hermes_cinema.admin import browse
+from hermes_cinema.admin import browse, sources
 from hermes_cinema.admin.deps import HERE, Conn, render, require_auth
 from hermes_cinema.config import settings  # noqa: F401  (patched in tests)
 from hermes_cinema.sources.letterboxd_csv import import_export
@@ -15,6 +15,7 @@ from hermes_cinema.sources.letterboxd_csv import import_export
 app = FastAPI(title="Hermes Cinema admin", docs_url=None, redoc_url=None)
 app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
 app.include_router(browse.router)
+app.include_router(sources.router)
 
 
 @app.get("/health")
