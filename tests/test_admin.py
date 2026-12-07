@@ -143,3 +143,8 @@ def test_film_page(loaded):
     text = loaded.get(f"/films/{film_id}", auth=AUTH).text
     assert "Alien" in text and "Great, tense." in text and "4.5 / 5" in text
     assert loaded.get("/films/9999", auth=AUTH).status_code == 404
+
+
+def test_static_assets_are_versioned(client):
+    text = client.get("/import", auth=AUTH).text
+    assert "/static/admin.css?v=" in text and "/static/htmx.min.js?v=" in text

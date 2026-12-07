@@ -36,6 +36,15 @@ def film_links(lb_uri: str | None, tmdb_id: int | None) -> list[tuple[str, str]]
 templates.env.globals["film_links"] = film_links
 
 
+def asset(path: str) -> str:
+    """Static URL with a version so browsers reload a file when it changes."""
+    version = int((HERE / "static" / path).stat().st_mtime)
+    return f"/static/{path}?v={version}"
+
+
+templates.env.globals["asset"] = asset
+
+
 def require_auth(credentials: Annotated[HTTPBasicCredentials, Depends(security)]) -> str:
     if not settings.admin_password:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "ADMIN_PASSWORD is not set")
