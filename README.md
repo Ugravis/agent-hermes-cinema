@@ -43,6 +43,14 @@ Admin UI in a container (local: [OrbStack](https://orbstack.dev), VPS: Docker):
 docker compose up -d --build   # http://127.0.0.1:8000/health
 ```
 
+## Usage
+
+```bash
+uv run hermes-cinema import-csv data/letterboxd-<user>-<date>.zip  # first import (Letterboxd export)
+uv run hermes-cinema refresh-rss                                   # latest diary entries
+uv run hermes-cinema enrich                                        # TMDB ids, genres, directors
+```
+
 ## Contributing
 
 - Gitflow: `feature/*` branches from `develop`, PR into `develop`; releases merged into `main`.
