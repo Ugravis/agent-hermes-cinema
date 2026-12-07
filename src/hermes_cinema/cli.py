@@ -12,6 +12,7 @@ def main(argv: list[str] | None = None) -> None:
     sub.add_parser("init-db", help="create or migrate the database")
     p_csv = sub.add_parser("import-csv", help="import a Letterboxd export (zip or folder)")
     p_csv.add_argument("path")
+    sub.add_parser("refresh-rss", help="update the diary from the Letterboxd RSS feed")
     args = parser.parse_args(argv)
 
     conn = db.connect()
@@ -22,6 +23,10 @@ def main(argv: list[str] | None = None) -> None:
 
         for key, value in asdict(import_export(conn, args.path)).items():
             print(f"{key}: {value}")
+    elif args.command == "refresh-rss":
+        from hermes_cinema.sources.letterboxd_rss import refresh
+
+        print(f"rss entries: {refresh(conn)}")
 
 
 if __name__ == "__main__":
