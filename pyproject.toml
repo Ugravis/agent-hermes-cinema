@@ -1,7 +1,7 @@
 [project]
 name = "hermes-cinema"
 version = "0.1.0"
-description = "Personal cinema assistant for Hermes Agent: Letterboxd tastes, streaming picks, weekly releases, WhatsApp delivery."
+description = "Personal cinema assistant for Hermes Agent: Letterboxd tastes, streaming picks, weekly releases, Telegram delivery."
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [

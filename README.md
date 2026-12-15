@@ -1,6 +1,6 @@
 # Hermes Cinema
 
-Personal cinema assistant running on [Hermes Agent](https://github.com/NousResearch/hermes-agent). It learns tastes from Letterboxd and recommends films over WhatsApp:
+Personal cinema assistant running on [Hermes Agent](https://github.com/NousResearch/hermes-agent). It learns tastes from Letterboxd and recommends films over Telegram:
 
 - **"Ce soir"**: 5 films available on French streaming platforms, ranked by taste and watchlist.
 - **Wednesday releases**: new theatrical releases matching tastes, with local CGR showtimes.
@@ -11,7 +11,7 @@ Full specification (French): [project.md](project.md).
 ## Architecture
 
 ```
-WhatsApp ── Hermes Agent (cron + gateway)
+Telegram ── Hermes Agent (cron + gateway)
                  ├── MCP letterboxd-taste  ──┐
                  └── MCP cinema-catalog    ──┼── SQLite (tastes + cache)
 Admin web UI (FastAPI) ─────────────────────┘
