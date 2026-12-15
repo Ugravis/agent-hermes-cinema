@@ -73,6 +73,7 @@ def test_week_releases(conn):
     assert [f["allocine_id"] for f in result["releases"]] == [3, 2, 1]
     first, horror, drama = result["releases"]
     assert first["in_watchlist"] is True
+    assert first["url"] == "https://www.allocine.fr/film/fichefilm_gen_cfilm=3.html"
     assert horror["genres"] == ["Epouvante-horreur"]
     assert horror["matching_favourite_genres"] == ["Horreur"]
     assert horror["known_directors"] == {"John Carpenter": horror["pre_score"]["directors"]}

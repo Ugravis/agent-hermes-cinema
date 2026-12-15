@@ -75,6 +75,12 @@ class TmdbClient:
 
         return min(enumerate(results), key=rank)[1]["id"]
 
+    def search(self, title: str, year: int | None = None, language: str = "fr-FR") -> list[dict]:
+        """Raw search results in TMDB order. The year is dropped when it matches nothing."""
+        params = {"query": title, "include_adult": "false", "language": language}
+        results = self.get("/search/movie", **params, year=year)["results"] if year else []
+        return results or self.get("/search/movie", **params)["results"]
+
     def movie_details(self, tmdb_id: int, language: str = "fr-FR") -> dict:
         return self.get(f"/movie/{tmdb_id}", language=language, append_to_response="credits")
 

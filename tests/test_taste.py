@@ -98,6 +98,32 @@ def test_stats_empty_period(seeded):
     assert s["top_genres"] == [] and s["best_rated"] == []
 
 
+def test_stats_by_month(seeded):
+    s = taste.stats(seeded, "2026", TODAY)
+    assert s["by_month"] == [
+        {"month": "2026-11", "viewings": 1, "average_rating": 3.0},
+        {"month": "2026-12", "viewings": 2, "average_rating": 4.75},
+    ]
+    assert s["busiest_month"]["month"] == "2026-12"
+    assert s["best_rated_month"] is None  # no month has 3 viewings
+    assert (s["runtime"], s["rating_stars"]) == ("6 h 44", "★★★★★ ×1 · ★★★★½ ×1 · ★★★ ×1")
+    assert s["worst_rated"][0]["title"] == "Heat"
+    assert s["best_rated"][0]["url"].startswith("https://letterboxd.com/tmdb/")
+    assert "by_month" not in taste.stats(seeded, "this_month", TODAY)
+
+
+def test_reviews(seeded):
+    ids = {r["lb_title"]: r["id"] for r in seeded.execute("SELECT id, lb_title FROM films")}
+    seeded.execute("UPDATE films SET lb_uri = 'https://boxd.it/a1' WHERE lb_title = 'Alien'")
+    watch(seeded, ids["Alien"], "2026-12-14", 4.5, review="Tense. " * 200)
+    watch(seeded, ids["Heat"], "2026-11-20", 3.0, review="Too long.")
+    alien, heat = taste.reviews(seeded)
+    assert (alien["title"], alien["url"], alien["liked"]) == ("Alien", "https://boxd.it/a1", True)
+    assert len(alien["review"]) == taste.MAX_OWN_REVIEW_CHARS
+    assert (heat["review"], heat["rating"]) == ("Too long.", 3.0)
+    assert [r["title"] for r in taste.reviews(seeded, date_to="2026-11-30")] == ["Heat"]
+
+
 def test_taste_profile(seeded):
     p = taste.taste_profile(seeded)
     assert (p["films_watched"], p["films_rated"]) == (3, 3)
@@ -114,10 +140,14 @@ def test_mcp_server_tools(seeded, monkeypatch):
     names = {t.name for t in asyncio.run(server.server.list_tools())}
     assert names == {
         "get_diary",
+        "get_reviews",
         "get_watchlist",
         "get_stats",
         "get_taste_profile",
         "refresh_from_rss",
     }
+    stats = next(t for t in asyncio.run(server.server.list_tools()) if t.name == "get_stats")
+    # A default would silently turn a misnamed argument into another period's recap.
+    assert stats.input_schema["required"] == ["period"]
     result = asyncio.run(server.server.call_tool("get_watchlist", {}))
     assert json.loads(result.content[0].text)["count"] == 1

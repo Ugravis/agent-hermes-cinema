@@ -6,16 +6,23 @@ from datetime import date
 
 from mcp.server.mcpserver import MCPServer
 
-from hermes_cinema import db, releases, tonight
+from hermes_cinema import db, film, releases, tonight
 from hermes_cinema.catalog import JUSTWATCH_ATTRIBUTION, Catalog
+from hermes_cinema.config import settings
+from hermes_cinema.links import allocine_url
 
 server = MCPServer(
     "cinema-catalog",
     instructions=(
-        "External film data for France: TMDB film sheets, streaming availability, "
+        "External film data for France: TMDB film sheets, "
         "local cinema showtimes, weekly releases and reviews (AlloCiné) and "
         "tonight's watchlist picks. "
-        "When showing streaming platforms to the user, credit JustWatch."
+        "Link every film you mention to its `url`."
+        + (
+            " When showing streaming platforms to the user, credit JustWatch."
+            if settings.streaming_enabled
+            else " Streaming availability is disabled: never mention platforms."
+        )
     ),
 )
 
@@ -38,6 +45,18 @@ def movie_details(tmdb_id: int) -> dict:
 
 
 @server.tool()
+def film_sheet(title: str, year: int | None = None, tmdb_id: int | None = None) -> dict:
+    """Everything about one film found by title (French or original): TMDB sheet, poster and page
+    URLs, the user's history with it (`personal`: rating, like, watchlist, viewings and own
+    reviews), and a pre-score against their tastes (out of 5).
+
+    Give the year when the user does. `alternatives` lists other films matching the title: call
+    again with their `tmdb_id` if the user meant one of them. `found` is false without a match.
+    """
+    with _catalog() as catalog:
+        return film.sheet(catalog.conn, catalog, title, year, tmdb_id)
+
+
 def streaming_candidates(tmdb_ids: list[int]) -> dict:
     """Which of these films can be watched now in France on the user's streaming subscriptions
     (subscription, free or with ads; rentals excluded). Returns platforms and a watch link."""
@@ -46,15 +65,20 @@ def streaming_candidates(tmdb_ids: list[int]) -> dict:
     return {"count": len(films), "films": films, "attribution": JUSTWATCH_ATTRIBUTION}
 
 
+if settings.streaming_enabled:
+    server.tool()(streaming_candidates)
+
+
 @server.tool()
 def tonight_candidates(limit: int = 15) -> dict:
-    """« Ce soir »: films from the user's watchlist streamable tonight on their subscriptions,
-    ranked by a deterministic pre-score (genre and director affinity from their ratings,
-    TMDB rating). Each candidate has platforms, synopsis, score breakdown and the favourite
-    genres or known directors it matches. Pick the best 5 from these."""
+    """« Ce soir »: films from the user's watchlist ranked by a deterministic pre-score (genre and
+    director affinity from their ratings, TMDB rating). Each candidate has a synopsis, score
+    breakdown and the favourite genres or known directors it matches. Pick the best 5 from these.
+    When `streaming` is true, only films on the user's subscriptions are listed, with their
+    `platforms` and `watch_url`; when false, availability is unknown."""
     with _catalog() as catalog:
         result = tonight.candidates(catalog.conn, catalog, limit=max(1, min(limit, 30)))
-    return result | {"attribution": JUSTWATCH_ATTRIBUTION}
+    return result | ({"attribution": JUSTWATCH_ATTRIBUTION} if result["streaming"] else {})
 
 
 def compact_showtimes(times: list[dict]) -> list[str]:
@@ -75,7 +99,14 @@ def showtimes(day: str | None = None, cinema_id: str | None = None) -> dict:
     return {
         "date": when.isoformat(),
         "count": len(films),
-        "films": [f | {"showtimes": compact_showtimes(f["showtimes"])} for f in films],
+        "films": [
+            f
+            | {
+                "url": allocine_url(f["allocine_id"]),
+                "showtimes": compact_showtimes(f["showtimes"]),
+            }
+            for f in films
+        ],
     }
 
 

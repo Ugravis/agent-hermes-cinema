@@ -6,10 +6,12 @@ Agent Hermes installé sur le serveur, qui connaît mes goûts cinéma grâce à
 
 | Fonction | Déclenchement | Contenu |
 |---|---|---|
-| **« Ce soir »** | commande Telegram | 5 films disponibles **sur les plateformes de streaming**, classés selon mes goûts et ma watchlist, avec la plateforme et un court résumé des critiques |
+| **« Ce soir »** | commande Telegram | 5 films de ma watchlist, choisis selon mes notes et mes commentaires Letterboxd, avec un court résumé des critiques. Filtre par plateforme de streaming désactivé pour le moment (`STREAMING_ENABLED`) |
+| **Fiche film** | commande Telegram `/film <titre>` | affiche, fiche, critiques, mon historique avec le film et avis selon mes goûts |
 | **Sorties nationales du mercredi** | auto, chaque mercredi | les nouveautés en salle qui collent à mes goûts, avec les horaires du CGR local pour les films qui y sont. Résumé des critiques |
 | **Bilan hebdo** | auto, chaque semaine | films vus, notes, stats de la semaine, avec résumé perso |
 | **Bilan mensuel** | auto, chaque mois | stats du mois (nombre, notes moyennes, genres, réalisateurs…), avec résumé perso |
+| **Bilan annuel** | auto, le 1er janvier, ou à la demande | stats de l'année, mois par mois, top 5, déception, avec résumé perso |
 
 ## Sources de données
 
@@ -28,8 +30,8 @@ Deux serveurs MCP (Python, SDK `mcp`), exposés à Hermes :
 
 | Serveur | Rôle | Outils |
 |---|---|---|
-| **`letterboxd-taste`** | mes données perso (SQLite) | `get_diary(from, to)`, `get_watchlist()`, `get_stats(period)`, `get_taste_profile()` (genres/réalisateurs préférés), `refresh_from_rss()` |
-| **`cinema-catalog`** | données externes (TMDB, AlloCiné) | `streaming_candidates(tmdb_ids)`, `releases_this_week()`, `showtimes(cinema, date)`, `reviews(movie)`, `movie_details(tmdb_id)` |
+| **`letterboxd-taste`** | mes données perso (SQLite) | `get_diary(from, to)`, `get_reviews(from, to)` (mes commentaires), `get_watchlist()`, `get_stats(period)`, `get_taste_profile()` (genres/réalisateurs préférés), `refresh_from_rss()` |
+| **`cinema-catalog`** | données externes (TMDB, AlloCiné) | `film_sheet(title)`, `streaming_candidates(tmdb_ids)` (si streaming activé), `releases_this_week()`, `showtimes(cinema, date)`, `reviews(movie)`, `movie_details(tmdb_id)` |
 
 Les deux serveurs partagent la même base SQLite (perso + cache).
 
@@ -61,15 +63,15 @@ Petite interface dédiée **uniquement à la gestion du projet** (pas de recomma
 | Calculer les stats (nombre, moyennes, top genres/réalisateurs) | | ✅ |
 | Filtrer les films disponibles (streaming, séances du jour) | | ✅ |
 | Pré-scorer les candidats (genres, réalisateurs, note TMDB) | | ✅ |
-| Classer les ~15 meilleurs candidats selon mes goûts et ma watchlist | ✅ | |
+| Classer les ~15 meilleurs candidats selon mes goûts, mes commentaires Letterboxd et ma watchlist | ✅ | |
 | Résumer les critiques presse et spectateurs | ✅ | |
 | Expliquer en une phrase pourquoi un film me correspond | ✅ | |
-| Rédiger les bilans hebdo/mensuel (« résumé perso ») | ✅ | |
+| Rédiger les bilans hebdo/mensuel/annuel (« résumé perso ») | ✅ | |
 | Comprendre la commande Telegram (« ce soir ») | ✅ | |
 
 **-> Les scripts fournissent des données, et le LLM choisit, résume et rédige**.
 
-« Ce soir » : candidats = watchlist ∩ disponible en streaming FR (cache 24 h), pré-score déterministe, puis ~15 candidats envoyés au LLM (pas toute la watchlist).
+« Ce soir » : candidats = watchlist (∩ disponible en streaming FR si `STREAMING_ENABLED=true`), pré-score déterministe, puis ~15 candidats envoyés au LLM (pas toute la watchlist).
 
 ## Étapes
 

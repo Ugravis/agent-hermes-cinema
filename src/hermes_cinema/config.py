@@ -12,6 +12,8 @@ class Settings(BaseSettings):
     letterboxd_username: str = ""
     tmdb_api_key: str = ""
     allocine_cinema_id: str = ""
+    # Streaming availability (JustWatch via TMDB). Off: « ce soir » uses the whole watchlist.
+    streaming_enabled: bool = False
     # Comma-separated TMDB provider names you subscribe to (e.g. "Netflix,Canal+"). Empty: all.
     streaming_platforms: str = ""
     # Telegram bot used for source alerts (same bot as the Hermes gateway is fine).

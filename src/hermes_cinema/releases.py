@@ -6,6 +6,7 @@ from datetime import date, timedelta
 
 from hermes_cinema import taste
 from hermes_cinema.catalog import Catalog, truncate
+from hermes_cinema.links import allocine_url
 from hermes_cinema.scoring import prescore, tmdb_genres
 from hermes_cinema.sources.allocine import normalize_title
 
@@ -69,6 +70,7 @@ def week_releases(
             year is None or watchlist[key] is None or abs(watchlist[key] - year) <= 1
         )
         entry = {k: v for k, v in film.items() if k != "cast"} | {
+            "url": allocine_url(film["allocine_id"]),
             "synopsis": truncate(film["synopsis"], 200),
             "pre_score": prescore(genres, film["directors"], rating, aff),
             "matching_favourite_genres": [g for g in genres if aff["genres"].get(g, 0) >= 3.8],

@@ -7,11 +7,12 @@ from datetime import date
 
 from hermes_cinema import cache
 from hermes_cinema.config import settings
+from hermes_cinema.links import allocine_url, film_url
 from hermes_cinema.sources.allocine import AllocineClient, best_match, normalize_title
 from hermes_cinema.sources.tmdb import TmdbClient
 
 REGION = "FR"
-POSTER_BASE = "https://image.tmdb.org/t/p/w342"
+POSTER_BASE = "https://image.tmdb.org/t/p/w500"
 JUSTWATCH_ATTRIBUTION = "Streaming availability data provided by JustWatch (via TMDB)."
 # Offers watchable without paying per film.
 INCLUDED = ("flatrate", "free", "ads")
@@ -101,6 +102,7 @@ class Catalog:
             "found": True,
             "allocine_id": allocine_id,
             "title": title,
+            "url": allocine_url(allocine_id),
             "press": _summary(
                 [r | {"excerpt": truncate(r["excerpt"], MAX_REVIEW_CHARS)} for r in press],
                 MAX_PRESS_REVIEWS,
@@ -111,11 +113,20 @@ class Catalog:
             ),
         }
 
+    def search(self, title: str, year: int | None = None) -> list[dict]:
+        """TMDB films matching a title (French or original), in TMDB order."""
+        return cache.cached(
+            self.conn,
+            f"tmdb:search:{normalize_title(title)}:{year or ''}",
+            lambda: [_search_result(r) for r in self.client.search(title, year)],
+        )
+
     def movie_details(self, tmdb_id: int) -> dict:
         """Compact French film sheet: titles, year, genres, directors, cast, synopsis, rating."""
-        return cache.cached(
+        details = cache.cached(
             self.conn, f"tmdb:details:{tmdb_id}", lambda: _details(self.client, tmdb_id)
         )
+        return details | {"url": film_url(tmdb_id)}
 
     def providers(self, tmdb_id: int) -> dict:
         """French offers by type (flatrate, free, ads, rent, buy) and the TMDB watch page."""
@@ -144,6 +155,7 @@ class Catalog:
                     {
                         "tmdb_id": tmdb_id,
                         "title": self.title(tmdb_id),
+                        "url": film_url(tmdb_id),
                         "platforms": platforms,
                         "link": offers.get("link"),
                     }
@@ -168,6 +180,17 @@ def _summary(reviews: list[dict], limit: int) -> dict:
         "count": len(reviews),
         "average_rating": round(sum(ratings) / len(ratings), 2) if ratings else None,
         "reviews": reviews[:limit],
+    }
+
+
+def _search_result(r: dict) -> dict:
+    release = r.get("release_date") or ""
+    return {
+        "tmdb_id": r["id"],
+        "title": r.get("title"),
+        "original_title": r.get("original_title"),
+        "year": int(release[:4]) if release else None,
+        "url": film_url(r["id"]),
     }
 
 

@@ -39,7 +39,7 @@ hermes mcp list
 (`echo Y` answers). It writes the `mcp_servers` section of `~/.hermes/config.yaml`.
 
 Both servers read the project `.env` (database path, TMDB key, AlloCiné cinema id,
-streaming platforms) because `uv run --directory` runs them from the project folder.
+streaming settings) because `uv run --directory` runs them from the project folder.
 
 Check: `hermes mcp test cinema-catalog`.
 
@@ -52,25 +52,31 @@ cp -R hermes/skills/* ~/.hermes/skills/
 
 | Skill | Trigger |
 |---|---|
-| `ce-soir` | "ce soir": 5 streamable watchlist films with reasons and critics |
+| `film` | `/film <title>`: poster, sheet, critics, own history and likely taste |
+| `ce-soir` | "ce soir": 5 watchlist films with reasons and critics |
 | `sorties-mercredi` | Wednesday cron, or "sorties de la semaine" |
 | `bilan-hebdo` | Sunday cron, or "bilan de la semaine" |
 | `bilan-mensuel` | cron on the 1st, or "bilan du mois" |
+| `bilan-annuel` | cron on January 1st, or "bilan de l'année" |
 
-Re-run the `cp` after changing a skill in the repo.
+Re-run the `cp` after changing a skill in the repo, and `hermes gateway restart` after changing
+the MCP servers or the project `.env`.
 
 Each skill is also a slash command, to run a scheduled message on demand from Telegram:
-`/ce_soir`, `/sorties_mercredi`, `/bilan_hebdo`, `/bilan_mensuel` (Hermes maps `_` to `-`).
+`/ce_soir`, `/sorties_mercredi`, `/bilan_hebdo`, `/bilan_mensuel`, `/bilan_annuel`, and
+`/film <title>` for one film, e.g. `/film Dune 1984` (Hermes maps `_` to `-`).
 Plain requests work too: "bilan du mois", "sorties de la semaine".
 
-Telegram shows at most 60 commands in its menu. To keep these four on top, add under
+Telegram shows at most 60 commands in its menu. To keep these six on top, and to stop
+Telegram from previewing the first film link of every message, add under
 `platforms.telegram` in `~/.hermes/config.yaml`, then `hermes gateway restart`:
 
 ```yaml
     extra:
+      disable_link_previews: true
       command_menu:
         priority_mode: prepend
-        priority: [ce-soir, sorties-mercredi, bilan-hebdo, bilan-mensuel]
+        priority: [film, ce-soir, sorties-mercredi, bilan-hebdo, bilan-mensuel, bilan-annuel]
 ```
 
 To make every reply French, add to `~/.hermes/SOUL.md` (the persona injected in every
@@ -108,6 +114,7 @@ TZ_OPT="--timezone Europe/Paris --deliver telegram"
 hermes cron create "0 9 * * 3"  "Envoie le digest des sorties cinéma de la semaine." --name sorties-mercredi --skill sorties-mercredi $TZ_OPT
 hermes cron create "0 20 * * 0" "Envoie le bilan ciné de la semaine." --name bilan-hebdo --skill bilan-hebdo $TZ_OPT
 hermes cron create "0 10 1 * *" "Envoie le bilan ciné du mois écoulé." --name bilan-mensuel --skill bilan-mensuel $TZ_OPT
+hermes cron create "0 11 1 1 *" "Envoie le bilan ciné annuel." --name bilan-annuel --skill bilan-annuel $TZ_OPT
 hermes cron list
 hermes cron run <job_id>        # run now, to test
 hermes cron runs <job_id>       # history: delivery=delivered / nothing sent

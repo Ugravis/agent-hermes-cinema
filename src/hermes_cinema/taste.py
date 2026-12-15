@@ -5,12 +5,16 @@ import re
 import sqlite3
 from datetime import date, timedelta
 
+from hermes_cinema.links import film_url
+
 # Bayesian shrinkage: a genre/director needs this many ratings to move away from the global mean.
 GENRE_PRIOR = 5
 DIRECTOR_PRIOR = 2
+# Keep tool outputs small: they go into the LLM context.
+MAX_OWN_REVIEW_CHARS = 600
 
 _FILM_COLUMNS = """
-    f.tmdb_id, f.lb_title AS title, f.title_fr, f.lb_year AS year,
+    f.tmdb_id, f.lb_uri, f.lb_title AS title, f.title_fr, f.lb_year AS year,
     f.genres, f.directors, f.runtime, f.tmdb_rating
 """
 
@@ -52,6 +56,7 @@ def _film(row: sqlite3.Row) -> dict:
     film = dict(row)
     film["genres"] = json.loads(film["genres"])
     film["directors"] = json.loads(film["directors"])
+    film["url"] = film_url(film["tmdb_id"], film.pop("lb_uri"))
     return film
 
 
@@ -91,6 +96,34 @@ def diary(
         entry["liked"] = bool(entry["liked"])
         entries.append(entry)
     return entries
+
+
+def stars(rating: float) -> str:
+    """4.5 -> ★★★★½"""
+    return "★" * int(rating) + ("½" if rating % 1 else "")
+
+
+def reviews(
+    conn: sqlite3.Connection,
+    date_from: str | None = None,
+    date_to: str | None = None,
+    limit: int = 60,
+) -> list[dict]:
+    """The user's own written reviews, most recent first, with the film and rating."""
+    where, params = _range_clause(date_from, date_to)
+    rows = conn.execute(
+        f"""
+        SELECT d.watched_on, d.rating, d.liked, substr(d.review, 1, ?) AS review,
+               f.tmdb_id, f.lb_uri, coalesce(f.title_fr, f.lb_title) AS title,
+               f.lb_year AS year, f.genres, f.directors
+        FROM diary_entries d JOIN films f ON f.id = d.film_id
+        {where or " WHERE 1"} AND d.review IS NOT NULL
+        ORDER BY d.watched_on DESC, d.id DESC
+        LIMIT ?
+        """,
+        (MAX_OWN_REVIEW_CHARS, *params, limit),
+    ).fetchall()
+    return [_film(r) | {"liked": bool(r["liked"])} for r in rows]
 
 
 def watchlist(conn: sqlite3.Connection) -> list[dict]:
@@ -135,6 +168,16 @@ def _ranked(
     return ranked
 
 
+def _monthly(months: list[dict]) -> dict:
+    """Breakdown by month, with the busiest and the best rated (3 viewings or more) months."""
+    enough = [m for m in months if m["viewings"] >= 3 and m["average_rating"] is not None]
+    return {
+        "by_month": months,
+        "busiest_month": max(months, key=lambda m: m["viewings"]),
+        "best_rated_month": max(enough, key=lambda m: m["average_rating"], default=None),
+    }
+
+
 def stats(conn: sqlite3.Connection, period: str = "this_month", today: date | None = None) -> dict:
     """Viewing statistics for a period (see `period_bounds`)."""
     start, end = period_bounds(period, today)
@@ -164,15 +207,40 @@ def stats(conn: sqlite3.Connection, period: str = "this_month", today: date | No
         items = _ranked(conn, field, source, s_where, params, prior)
         return sorted(items, key=lambda i: (-i["count"], -(i["avg_rating"] or 0)))[:5]
 
-    best = conn.execute(
-        f"""
-        SELECT d.rating, d.watched_on, f.lb_title AS title, f.lb_year AS year
-        {rated}
-        ORDER BY d.rating DESC, d.watched_on DESC LIMIT 5
-        """,
-        params,
-    ).fetchall()
+    def by_rating(order: str, limit: int) -> list[dict]:
+        rows = conn.execute(
+            f"""
+            SELECT d.rating, d.watched_on, d.review, coalesce(f.title_fr, f.lb_title) AS title,
+                   f.lb_year AS year, f.tmdb_id, f.lb_uri
+            {rated}
+            ORDER BY d.rating {order}, d.watched_on DESC LIMIT ?
+            """,
+            (*params, limit),
+        )
+        films = [dict(r) for r in rows]
+        return [
+            f
+            | {
+                "stars": stars(f["rating"]),
+                "review": f["review"] and f["review"][:MAX_OWN_REVIEW_CHARS],
+                "url": film_url(f["tmdb_id"], f.pop("lb_uri")),
+            }
+            for f in films
+        ]
+
+    months = [
+        dict(r)
+        for r in conn.execute(
+            f"""
+            SELECT substr(d.watched_on, 1, 7) AS month, count(*) AS viewings,
+                   round(avg(d.rating), 2) AS average_rating
+            {base} GROUP BY month ORDER BY month
+            """,
+            params,
+        )
+    ]
     avg = totals["average_rating"]
+    hours, minutes = divmod(totals["runtime_minutes"] or 0, 60)
     return {
         "period": {"name": period, "from": start, "to": end},
         "viewings": totals["viewings"],
@@ -182,10 +250,17 @@ def stats(conn: sqlite3.Connection, period: str = "this_month", today: date | No
         "average_rating": round(avg, 2) if avg is not None else None,
         "liked": totals["liked"] or 0,
         "runtime_minutes": totals["runtime_minutes"] or 0,
+        "runtime": f"{hours} h {minutes:02}",
         "rating_distribution": distribution,
+        "rating_stars": " · ".join(
+            f"{stars(float(r))} ×{n}" for r, n in reversed(distribution.items())
+        ),
         "top_genres": top("genres", GENRE_PRIOR),
         "top_directors": top("directors", DIRECTOR_PRIOR),
-        "best_rated": [dict(r) for r in best],
+        "best_rated": by_rating("DESC", 5),
+        "worst_rated": by_rating("ASC", 3),
+        # Only useful when the period covers several months (yearly recap).
+        **(_monthly(months) if len(months) > 1 else {}),
     }
 
 

@@ -35,7 +35,8 @@ def _review_text(description: str) -> str | None:
     paragraphs = re.findall(r"<p>(.*?)</p>", description, re.S)
     kept = []
     for p in paragraphs:
-        text = html.unescape(re.sub(r"<[^>]+>", "", p)).strip()
+        p_lines = re.sub(r"<br\s*/?>\s*", "\n", p)
+        text = html.unescape(re.sub(r"<[^>]+>", "", p_lines)).strip()
         if not text or text == "This review may contain spoilers." or "<img" in p:
             continue
         if text.startswith("Watched on "):

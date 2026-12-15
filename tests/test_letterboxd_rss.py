@@ -15,7 +15,8 @@ FEED = """<?xml version="1.0" encoding="utf-8"?>
   <letterboxd:memberLike>Yes</letterboxd:memberLike>
   <tmdb:movieId>348</tmdb:movieId>
   <description><![CDATA[ <p><img src="https://x/poster.jpg"/></p>
-  <p><em>This review may contain spoilers.</em></p> <p>Tense &amp; scary.</p> ]]></description>
+  <p><em>This review may contain spoilers.</em></p> <p>Tense &amp; scary.<br />Again!</p>
+  ]]></description>
 </item>
 <item>
   <guid isPermaLink="false">letterboxd-watch-2</guid>
@@ -43,7 +44,7 @@ def test_parse_feed():
     assert (alien.title, alien.year, alien.tmdb_id) == ("Alien", 1979, 348)
     assert (alien.watched_on, alien.logged_on, alien.rating) == ("2026-11-13", "2026-11-17", 4.5)
     assert alien.liked and not alien.rewatch
-    assert alien.review == "Tense & scary."
+    assert alien.review == "Tense & scary.\nAgain!"
     assert heat.rewatch and heat.rating is None and heat.review is None
 
 
@@ -69,7 +70,7 @@ def test_refresh_merges_with_csv_entries(conn):
     assert (row["tmdb_id"], row["rating"], row["current"]) == (348, 4.5, 4.5)
     assert (row["tags"], row["review"], row["liked"], row["source"]) == (
         "cinema",
-        "Tense & scary.",
+        "Tense & scary.\nAgain!",
         1,
         "csv",
     )

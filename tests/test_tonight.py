@@ -77,7 +77,7 @@ def test_candidates(conn):
         lambda: TmdbClient("k", transport=httpx.MockTransport(handler), min_interval=0),
         platforms="",
     )
-    result = tonight.candidates(conn, catalog)
+    result = tonight.candidates(conn, catalog, streaming=True)
     assert (result["watchlist_size"], result["available"]) == (3, 2)
     top, second = result["candidates"]
     assert (top["title"], second["title"]) == ("The Thing", "Some comedy")
@@ -85,7 +85,22 @@ def test_candidates(conn):
     assert top["known_directors"] == {"Carpenter": top["pre_score"]["directors"]}
     assert top["platforms"] == ["Netflix"]
     assert len(top["overview"]) == 400 and top["overview"].endswith("…")
-    assert tonight.candidates(conn, catalog, limit=1)["candidates"] == [top]
+    assert top["url"] == "https://letterboxd.com/tmdb/20"
+    assert tonight.candidates(conn, catalog, limit=1, streaming=True)["candidates"] == [top]
+
+
+def test_candidates_without_streaming(conn):
+    for tmdb_id in (20, 21):
+        film_id = film(conn, f"Film {tmdb_id}", tmdb_id, ["Horror"], [], tmdb_id / 3)
+        conn.execute("INSERT INTO watchlist (film_id) VALUES (?)", (film_id,))
+
+    def no_client():
+        raise AssertionError("no provider lookup when streaming is off")
+
+    result = tonight.candidates(conn, Catalog(conn, no_client, platforms=""), streaming=False)
+    assert (result["streaming"], result["available"]) == (False, 2)
+    assert [f["tmdb_id"] for f in result["candidates"]] == [21, 20]
+    assert "platforms" not in result["candidates"][0]
 
 
 def test_tmdb_genres():
