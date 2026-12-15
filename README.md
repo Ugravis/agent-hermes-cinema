@@ -51,6 +51,21 @@ uv run hermes-cinema refresh-rss                                   # latest diar
 uv run hermes-cinema enrich                                        # TMDB ids, genres, directors
 ```
 
+MCP server `letterboxd-taste` (stdio), tools `get_diary`, `get_watchlist`, `get_stats`, `get_taste_profile`, `refresh_from_rss`:
+
+```bash
+uv run hermes-cinema mcp-taste
+```
+
+In Hermes `config.yaml`:
+
+```yaml
+mcp_servers:
+  letterboxd-taste:
+    command: uv
+    args: ["run", "--directory", "/path/to/hermes-cinema", "hermes-cinema", "mcp-taste"]
+```
+
 Admin UI (basic auth from `ADMIN_USER` / `ADMIN_PASSWORD`):
 
 ```bash
