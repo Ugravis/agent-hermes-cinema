@@ -4,29 +4,16 @@ The score is deterministic; the LLM then picks 5 of the top candidates and expla
 """
 
 import sqlite3
-from statistics import mean
 
 from hermes_cinema import taste
 from hermes_cinema.catalog import Catalog
-
-# Weights of the pre-score components, all on a 0-5 scale.
-WEIGHTS = {"genres": 0.4, "directors": 0.3, "tmdb": 0.3}
-NEUTRAL = 3.0  # fallback when the user has no ratings yet
+from hermes_cinema.scoring import prescore
 
 
 def score(film: dict, aff: dict) -> dict:
-    """Pre-score breakdown of a film: genre and director affinity, TMDB rating out of 5."""
-    base = aff["average"] or NEUTRAL
-    genres = [aff["genres"].get(g, base) for g in film["genres"]]
-    directors = [aff["directors"][d] for d in film["directors"] if d in aff["directors"]]
-    parts = {
-        "genres": mean(genres) if genres else base,
-        # Best known director: one favourite is a strong signal, unknown ones are neutral.
-        "directors": max(directors) if directors else base,
-        "tmdb": film["tmdb_rating"] / 2 if film.get("tmdb_rating") else base,
-    }
-    total = sum(WEIGHTS[k] * v for k, v in parts.items())
-    return {"score": round(total, 2), **{k: round(v, 2) for k, v in parts.items()}}
+    """Pre-score of a watchlist film; the critics component is the TMDB rating out of 5."""
+    rating = film["tmdb_rating"] / 2 if film.get("tmdb_rating") else None
+    return prescore(film["genres"], film["directors"], rating, aff)
 
 
 def _overview(conn: sqlite3.Connection, tmdb_id: int, max_len: int = 400) -> str | None:

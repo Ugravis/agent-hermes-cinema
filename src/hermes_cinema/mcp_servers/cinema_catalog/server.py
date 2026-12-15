@@ -6,7 +6,7 @@ from datetime import date
 
 from mcp.server.mcpserver import MCPServer
 
-from hermes_cinema import db, tonight
+from hermes_cinema import db, releases, tonight
 from hermes_cinema.catalog import JUSTWATCH_ATTRIBUTION, Catalog
 
 server = MCPServer(
@@ -77,6 +77,21 @@ def showtimes(day: str | None = None, cinema_id: str | None = None) -> dict:
         "count": len(films),
         "films": [f | {"showtimes": compact_showtimes(f["showtimes"])} for f in films],
     }
+
+
+@server.tool()
+def releases_this_week(showtime_days: int = 3) -> dict:
+    """New films in French theaters this release week (Wednesday to Tuesday), from AlloCiné.
+
+    Each film has genres, directors, cast, synopsis, press and spectator ratings (out of 5),
+    a pre-score against the user's tastes, whether it is on their watchlist, and its showtimes
+    at the local CGR for the next `showtime_days` days (empty when not shown there).
+    Watchlist films come first, then by pre-score. Re-releases of old films are listed apart.
+    """
+    with _catalog() as catalog:
+        return releases.week_releases(
+            catalog.conn, catalog, showtime_days=max(0, min(showtime_days, 7))
+        )
 
 
 def main() -> None:

@@ -63,6 +63,14 @@ class Catalog:
             SHOWTIMES_TTL_HOURS,
         )
 
+    def week_releases(self, wednesday: date) -> list[dict]:
+        """AlloCiné agenda of the release week starting on `wednesday`."""
+        return cache.cached(
+            self.conn,
+            f"allocine:releases:{wednesday.isoformat()}",
+            lambda: self.allocine.week_releases(wednesday),
+        )
+
     def movie_details(self, tmdb_id: int) -> dict:
         """Compact French film sheet: titles, year, genres, directors, cast, synopsis, rating."""
         return cache.cached(
