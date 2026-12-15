@@ -189,9 +189,30 @@ def stats(conn: sqlite3.Connection, period: str = "this_month", today: date | No
     }
 
 
+_PROFILE_SOURCE = "SELECT film_id, rating FROM user_films WHERE watched = 1 OR rating IS NOT NULL"
+
+
+def affinities(conn: sqlite3.Connection) -> dict:
+    """Bayesian score (out of 5) per genre and per director, and the global average rating.
+
+    Used to pre-score unseen films; genres or directors never rated are absent.
+    """
+    global_avg = conn.execute(f"SELECT avg(rating) FROM ({_PROFILE_SOURCE})").fetchone()[0]
+
+    def scores(field: str, prior: int) -> dict[str, float]:
+        items = _ranked(conn, field, _PROFILE_SOURCE, "", [], prior)
+        return {i["name"]: i["score"] for i in items if i["score"] is not None}
+
+    return {
+        "average": global_avg,
+        "genres": scores("genres", GENRE_PRIOR),
+        "directors": scores("directors", DIRECTOR_PRIOR),
+    }
+
+
 def taste_profile(conn: sqlite3.Connection) -> dict:
     """All-time tastes from current film ratings: favourite genres, directors and films."""
-    source = "SELECT film_id, rating FROM user_films WHERE watched = 1 OR rating IS NOT NULL"
+    source = _PROFILE_SOURCE
     totals = conn.execute(
         f"SELECT count(*) AS films, count(rating) AS rated, avg(rating) AS avg FROM ({source})"
     ).fetchone()
