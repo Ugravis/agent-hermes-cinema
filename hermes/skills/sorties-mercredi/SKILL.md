@@ -5,6 +5,9 @@ description: Weekly digest of new films in French theaters matching the user's t
 
 # Sorties du mercredi
 
+Always deliver a message, even when there is nothing to report: never answer `[SILENT]`.
+Write everything in French.
+
 1. Call `cinema-catalog.releases_this_week` (default `showtime_days` 3).
 2. Select **3 to 6 films** from `releases`, in this priority:
    - films with `in_watchlist: true` (always include them);

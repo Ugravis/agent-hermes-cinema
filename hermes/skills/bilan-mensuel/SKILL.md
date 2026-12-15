@@ -5,6 +5,9 @@ description: Monthly film recap with statistics (count, average rating, rating d
 
 # Bilan mensuel
 
+Always deliver a message, even when there is nothing to report: never answer `[SILENT]`.
+Write everything in French.
+
 1. Call `letterboxd-taste.refresh_from_rss`.
 2. Call `letterboxd-taste.get_stats` with `period: "last_month"` (on the 1st, the month
    that just ended; use `"this_month"` or `"YYYY-MM"` if the user names another month).
