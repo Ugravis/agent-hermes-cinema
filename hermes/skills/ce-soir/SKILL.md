@@ -5,6 +5,9 @@ description: Recommend 5 films to stream tonight from the user's Letterboxd watc
 
 # Ce soir
 
+Always deliver a message, even when there is nothing to report: never answer `[SILENT]`.
+Write everything in French.
+
 1. Call `cinema-catalog.tonight_candidates` (default limit 15). Candidates are already
    filtered (watchlist, available on the user's subscriptions in France) and pre-scored.
 2. If the user gave a constraint (mood, genre, max duration, platform, "court", "léger"…),

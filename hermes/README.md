@@ -4,15 +4,15 @@ How to plug this project into [Hermes Agent](https://github.com/NousResearch/her
 LLM through OpenRouter, the two MCP servers, the skills, Telegram, and the cron jobs.
 Same steps locally (macOS) and on the VPS (Debian); only paths change.
 
-Commands below follow the Hermes docs at the time of writing. If one differs, check
-`hermes --help`, `hermes gateway --help` and `hermes cron --help`.
+Verified with Hermes Agent v1.0.4. If a command differs in a later version, check
+`hermes --help`, `hermes mcp --help`, `hermes gateway --help` and `hermes cron --help`.
 
 ## 1. Install Hermes
 
 ```bash
-curl -fsSL https://hermes-agent.nousresearch.com/install.sh | bash
-source ~/.zshrc   # or ~/.bashrc
-hermes --version
+curl -fsSL https://hermes-agent.nousresearch.com/install.sh -o install.sh   # read it first
+bash install.sh --skip-browser --skip-computer-use   # no Chromium nor computer-use driver
+hermes --version   # in a new terminal (PATH is set in ~/.zprofile)
 ```
 
 ## 2. LLM (OpenRouter)
@@ -26,22 +26,22 @@ tool calling is enough: the MCP servers do the data work, the LLM only picks and
 
 ## 3. MCP servers
 
-In `~/.hermes/config.yaml` (replace the path):
+Use the absolute path of `uv` (`command -v uv`): the gateway service may not have your PATH.
 
-```yaml
-mcp_servers:
-  letterboxd-taste:
-    command: uv
-    args: ["run", "--directory", "/path/to/hermes-cinema", "hermes-cinema", "mcp-taste"]
-  cinema-catalog:
-    command: uv
-    args: ["run", "--directory", "/path/to/hermes-cinema", "hermes-cinema", "mcp-catalog"]
+```bash
+P=/path/to/hermes-cinema
+echo Y | hermes mcp add letterboxd-taste -- "$(command -v uv)" run --directory "$P" hermes-cinema mcp-taste
+echo Y | hermes mcp add cinema-catalog -- "$(command -v uv)" run --directory "$P" hermes-cinema mcp-catalog
+hermes mcp list
 ```
+
+`hermes mcp add` connects to the server, lists its tools and asks to enable them
+(`echo Y` answers). It writes the `mcp_servers` section of `~/.hermes/config.yaml`.
 
 Both servers read the project `.env` (database path, TMDB key, AlloCiné cinema id,
 streaming platforms) because `uv run --directory` runs them from the project folder.
 
-Check in a Hermes chat: "liste tes outils letterboxd-taste et cinema-catalog".
+Check: `hermes mcp test cinema-catalog`.
 
 ## 4. Skills
 
@@ -83,13 +83,19 @@ project `.env` as `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`.
 Cron jobs run inside the gateway, which must be running. Times are local.
 
 ```bash
-hermes cron create "0 9 * * 3"  "Utilise le skill sorties-mercredi." --deliver telegram
-hermes cron create "0 20 * * 0" "Utilise le skill bilan-hebdo."      --deliver telegram
-hermes cron create "0 10 1 * *" "Utilise le skill bilan-mensuel."    --deliver telegram
+TZ_OPT="--timezone Europe/Paris --deliver telegram"
+hermes cron create "0 9 * * 3"  "Envoie le digest des sorties cinéma de la semaine." --name sorties-mercredi --skill sorties-mercredi $TZ_OPT
+hermes cron create "0 20 * * 0" "Envoie le bilan ciné de la semaine." --name bilan-hebdo --skill bilan-hebdo $TZ_OPT
+hermes cron create "0 10 1 * *" "Envoie le bilan ciné du mois écoulé." --name bilan-mensuel --skill bilan-mensuel $TZ_OPT
 hermes cron list
+hermes cron run <job_id>        # run now, to test
+hermes cron runs <job_id>       # history: delivery=delivered / nothing sent
 ```
 
-Or from the Telegram chat: `/cron add`. Daily source check (no LLM), with the system cron:
+Outputs are kept in `~/.hermes/cron/output/<job_id>/`. A response ending with `[SILENT]`
+is not delivered: the skills forbid it so that an empty week still sends a message.
+
+Daily source check (no LLM), with the system cron:
 
 ```
 0 8 * * * cd /path/to/hermes-cinema && uv run hermes-cinema refresh-rss && uv run hermes-cinema enrich && uv run hermes-cinema smoke --notify
