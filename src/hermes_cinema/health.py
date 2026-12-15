@@ -48,6 +48,8 @@ def check_tmdb(client: TmdbClient | None = None) -> str:
     client = client or TmdbClient()
     details = client.movie_details(KNOWN_TMDB_ID)
     _expect(bool(details.get("title")) and bool(details.get("genres")), "fiche film incomplète")
+    if not settings.streaming_enabled:
+        return "fiche film OK"
     providers = client.watch_providers(KNOWN_TMDB_ID).get("results", {})
     _expect("FR" in providers, "aucune offre streaming FR")
     return "fiche film et offres FR OK"

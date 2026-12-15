@@ -1,4 +1,6 @@
-"""« Ce soir »: watchlist films streamable tonight, pre-scored against the user's tastes.
+"""« Ce soir »: watchlist films pre-scored against the user's tastes.
+
+Only films streamable tonight are kept when STREAMING_ENABLED is on.
 
 The score is deterministic; the LLM then picks 5 of the top candidates and explains why.
 """
@@ -7,6 +9,7 @@ import sqlite3
 
 from hermes_cinema import taste
 from hermes_cinema.catalog import Catalog
+from hermes_cinema.config import settings
 from hermes_cinema.scoring import prescore
 
 
@@ -22,16 +25,20 @@ def _overview(conn: sqlite3.Connection, tmdb_id: int, max_len: int = 400) -> str
     return text if not text or len(text) <= max_len else text[: max_len - 1].rstrip() + "…"
 
 
-def candidates(conn: sqlite3.Connection, catalog: Catalog, limit: int = 15) -> dict:
-    """Top watchlist films available tonight on the user's platforms, best score first."""
+def candidates(
+    conn: sqlite3.Connection, catalog: Catalog, limit: int = 15, streaming: bool | None = None
+) -> dict:
+    """Top watchlist films, best score first; `streaming` defaults to STREAMING_ENABLED."""
+    streaming = settings.streaming_enabled if streaming is None else streaming
     watchlist = [f for f in taste.watchlist(conn) if f["tmdb_id"]]
     by_id = {f["tmdb_id"]: f for f in watchlist}
-    available = catalog.streaming(by_id)
+    offers = {o["tmdb_id"]: o for o in catalog.streaming(by_id)} if streaming else {}
+    available = offers if streaming else by_id
     aff = taste.affinities(conn)
     known_genres = sorted(aff["genres"], key=aff["genres"].get, reverse=True)[:5]
     ranked = []
-    for offer in available:
-        film = by_id[offer["tmdb_id"]]
+    for tmdb_id in available:
+        film = by_id[tmdb_id]
         detail = score(film, aff)
         ranked.append(
             {
@@ -45,8 +52,7 @@ def candidates(conn: sqlite3.Connection, catalog: Catalog, limit: int = 15) -> d
                 "tmdb_rating": film["tmdb_rating"],
                 "overview": _overview(conn, film["tmdb_id"]),
                 "added_to_watchlist": film["added_on"],
-                "platforms": offer["platforms"],
-                "link": offer["link"],
+                "url": film["url"],
                 "pre_score": detail,
                 "matching_favourite_genres": [g for g in film["genres"] if g in known_genres],
                 "known_directors": {
@@ -54,8 +60,12 @@ def candidates(conn: sqlite3.Connection, catalog: Catalog, limit: int = 15) -> d
                 },
             }
         )
+        if streaming:
+            offer = offers[tmdb_id]
+            ranked[-1] |= {"platforms": offer["platforms"], "watch_url": offer["link"]}
     ranked.sort(key=lambda f: -f["pre_score"]["score"])
     return {
+        "streaming": streaming,
         "watchlist_size": len(watchlist),
         "available": len(ranked),
         "candidates": ranked[:limit],

@@ -14,7 +14,9 @@ server = MCPServer(
     "letterboxd-taste",
     instructions=(
         "Personal film data from the user's Letterboxd account: diary of viewings, watchlist, "
-        "statistics and taste profile. Ratings are out of 5 in half-star steps. "
+        "written reviews, statistics and taste profile. Ratings are out of 5 in half-star steps. "
+        "The user's own written reviews (get_reviews) say why they liked or disliked a film: use "
+        "them to choose and explain recommendations. Link every film you mention to its `url`. "
         "Data is refreshed from Letterboxd RSS; call refresh_from_rss before a recap."
     ),
 )
@@ -52,6 +54,18 @@ def get_diary(date_from: str | None = None, date_to: str | None = None, limit: i
 
 
 @server.tool()
+def get_reviews(date_from: str | None = None, date_to: str | None = None, limit: int = 60) -> dict:
+    """The user's own written Letterboxd reviews, most recent first, optionally between two ISO
+    dates (inclusive). Each has the text, rating, liked, and the film's title, year, genres and
+    directors. Read them to learn what the user praises or criticises beyond the ratings."""
+    _check_date(date_from, "date_from")
+    _check_date(date_to, "date_to")
+    with _conn() as conn:
+        entries = taste.reviews(conn, date_from, date_to, limit=max(1, min(limit, 200)))
+    return {"count": len(entries), "reviews": entries}
+
+
+@server.tool()
 def get_watchlist() -> dict:
     """Films the user wants to watch, most recently added first, with TMDB ids and metadata."""
     with _conn() as conn:
@@ -62,7 +76,8 @@ def get_watchlist() -> dict:
 @server.tool()
 def get_stats(period: str = "this_month") -> dict:
     """Viewing statistics for a period: counts, average rating, rating distribution,
-    top genres and directors, best rated films.
+    top genres and directors, best and worst rated films, and the breakdown by month when
+    the viewings span several months.
 
     period: this_week, last_week, this_month, last_month, this_year, last_year, all,
     a year ("2026") or a month ("2026-03"). Weeks start on Monday.

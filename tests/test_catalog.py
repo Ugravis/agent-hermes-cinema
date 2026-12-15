@@ -6,6 +6,7 @@ import httpx
 
 from hermes_cinema import cache
 from hermes_cinema.catalog import Catalog
+from hermes_cinema.config import settings
 from hermes_cinema.db.films import upsert_film
 from hermes_cinema.sources.tmdb import TmdbClient
 
@@ -114,8 +115,10 @@ def test_mcp_catalog_server(conn, monkeypatch):
         server, "_catalog", lambda: nullcontext(Catalog(conn, make_factory([]), platforms=""))
     )
     names = {t.name for t in asyncio.run(server.server.list_tools())}
-    assert {"movie_details", "streaming_candidates"} <= names
-    result = asyncio.run(server.server.call_tool("streaming_candidates", {"tmdb_ids": [1, 949]}))
-    payload = json.loads(result.content[0].text)
+    assert {"movie_details", "film_sheet"} <= names
+    assert ("streaming_candidates" in names) is settings.streaming_enabled
+    result = asyncio.run(server.server.call_tool("movie_details", {"tmdb_id": 1}))
+    assert json.loads(result.content[0].text)["url"] == "https://letterboxd.com/tmdb/1"
+    payload = server.streaming_candidates([1, 949])
     assert payload["count"] == 1
     assert "JustWatch" in payload["attribution"]
