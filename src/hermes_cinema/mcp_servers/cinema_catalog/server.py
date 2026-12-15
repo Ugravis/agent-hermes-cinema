@@ -2,6 +2,7 @@
 
 from collections.abc import Iterator
 from contextlib import contextmanager
+from datetime import date
 
 from mcp.server.mcpserver import MCPServer
 
@@ -11,7 +12,8 @@ from hermes_cinema.catalog import JUSTWATCH_ATTRIBUTION, Catalog
 server = MCPServer(
     "cinema-catalog",
     instructions=(
-        "External film data for France: TMDB film sheets, streaming availability and "
+        "External film data for France: TMDB film sheets, streaming availability, "
+        "local cinema showtimes (AlloCiné) and "
         "tonight's watchlist picks. "
         "When showing streaming platforms to the user, credit JustWatch."
     ),
@@ -53,6 +55,28 @@ def tonight_candidates(limit: int = 15) -> dict:
     with _catalog() as catalog:
         result = tonight.candidates(catalog.conn, catalog, limit=max(1, min(limit, 30)))
     return result | {"attribution": JUSTWATCH_ATTRIBUTION}
+
+
+def compact_showtimes(times: list[dict]) -> list[str]:
+    """[{time, version, experience}] -> ["14:00 VF", "20:30 VOST ICE"]."""
+    return [" ".join([t["time"], t["version"], *t["experience"]]) for t in times]
+
+
+@server.tool()
+def showtimes(day: str | None = None, cinema_id: str | None = None) -> dict:
+    """Films and showtimes at the user's local CGR cinema (from AlloCiné) on a day.
+
+    day: ISO date (YYYY-MM-DD), default today. cinema_id: another AlloCiné theater id.
+    Each showtime reads "HH:MM VERSION [EXPERIENCE…]", VF/VO/VOST.
+    """
+    when = date.fromisoformat(day) if day else date.today()
+    with _catalog() as catalog:
+        films = catalog.showtimes(when, cinema_id)
+    return {
+        "date": when.isoformat(),
+        "count": len(films),
+        "films": [f | {"showtimes": compact_showtimes(f["showtimes"])} for f in films],
+    }
 
 
 def main() -> None:

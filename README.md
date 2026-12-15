@@ -58,7 +58,7 @@ MCP server `letterboxd-taste` (stdio), tools `get_diary`, `get_watchlist`, `get_
 uv run hermes-cinema mcp-taste
 ```
 
-MCP server `cinema-catalog` (stdio), tools `movie_details`, `streaming_candidates`, `tonight_candidates` (France, 24 h cache; set `STREAMING_PLATFORMS` to your subscriptions):
+MCP server `cinema-catalog` (stdio), tools `movie_details`, `streaming_candidates`, `tonight_candidates`, `showtimes` (France, 24 h cache; set `STREAMING_PLATFORMS` to your subscriptions):
 
 ```bash
 uv run hermes-cinema mcp-catalog

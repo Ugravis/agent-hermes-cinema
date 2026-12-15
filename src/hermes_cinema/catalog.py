@@ -1,10 +1,13 @@
-"""External film data from TMDB (details, French streaming offers), cached in SQLite."""
+"""External film data from TMDB (details, French streaming offers) and AlloCiné (showtimes),
+cached in SQLite."""
 
 import sqlite3
 from collections.abc import Callable, Iterable
+from datetime import date
 
 from hermes_cinema import cache
 from hermes_cinema.config import settings
+from hermes_cinema.sources.allocine import AllocineClient
 from hermes_cinema.sources.tmdb import TmdbClient
 
 REGION = "FR"
@@ -13,20 +16,26 @@ JUSTWATCH_ATTRIBUTION = "Streaming availability data provided by JustWatch (via 
 # Offers watchable without paying per film.
 INCLUDED = ("flatrate", "free", "ads")
 OFFER_TYPES = (*INCLUDED, "rent", "buy")
+SHOWTIMES_TTL_HOURS = 12
 
 
 class Catalog:
-    """TMDB lookups behind a 24 h cache. The TMDB client is only built on a cache miss."""
+    """TMDB and AlloCiné lookups behind a cache. Clients are only built on a cache miss."""
 
     def __init__(
         self,
         conn: sqlite3.Connection,
         client_factory: Callable[[], TmdbClient] = TmdbClient,
         platforms: str | None = None,
+        allocine_factory: Callable[[], AllocineClient] = AllocineClient,
+        theater_id: str | None = None,
     ):
         self.conn = conn
         self._client_factory = client_factory
         self._client: TmdbClient | None = None
+        self._allocine_factory = allocine_factory
+        self._allocine: AllocineClient | None = None
+        self.theater_id = settings.allocine_cinema_id if theater_id is None else theater_id
         raw = settings.streaming_platforms if platforms is None else platforms
         self.platforms = [p.strip().casefold() for p in raw.split(",") if p.strip()]
 
@@ -35,6 +44,24 @@ class Catalog:
         if self._client is None:
             self._client = self._client_factory()
         return self._client
+
+    @property
+    def allocine(self) -> AllocineClient:
+        if self._allocine is None:
+            self._allocine = self._allocine_factory()
+        return self._allocine
+
+    def showtimes(self, day: date, theater_id: str | None = None) -> list[dict]:
+        """Films and showtimes of a theater (default: ALLOCINE_CINEMA_ID) on a day."""
+        theater_id = theater_id or self.theater_id
+        if not theater_id:
+            raise ValueError("ALLOCINE_CINEMA_ID is not set")
+        return cache.cached(
+            self.conn,
+            f"allocine:showtimes:{theater_id}:{day.isoformat()}",
+            lambda: self.allocine.showtimes(theater_id, day),
+            SHOWTIMES_TTL_HOURS,
+        )
 
     def movie_details(self, tmdb_id: int) -> dict:
         """Compact French film sheet: titles, year, genres, directors, cast, synopsis, rating."""
