@@ -2,9 +2,10 @@
 
 Personal cinema assistant running on [Hermes Agent](https://github.com/NousResearch/hermes-agent). It learns tastes from Letterboxd and recommends films over Telegram:
 
-- **"Ce soir"**: 5 films available on French streaming platforms, ranked by taste and watchlist.
+- **"Ce soir"**: 5 films from the watchlist, chosen from ratings and written Letterboxd reviews.
+- **`/film <title>`**: sheet of one film, with poster, critics and personal history.
 - **Wednesday releases**: new theatrical releases matching tastes, with local CGR showtimes.
-- **Weekly / monthly recaps**: films watched, ratings, stats.
+- **Weekly / monthly / yearly recaps**: films watched, ratings, stats.
 
 Full specification (French): [project.md](project.md).
 
@@ -21,8 +22,8 @@ Sources: Letterboxd (CSV + RSS), TMDB, AlloCiné
 | Path | Content |
 |---|---|
 | `src/hermes_cinema/db/` | SQLite schema and access |
-| `src/hermes_cinema/mcp_servers/letterboxd_taste/` | MCP server: diary, watchlist, stats, taste profile |
-| `src/hermes_cinema/mcp_servers/cinema_catalog/` | MCP server: TMDB, streaming availability, releases, showtimes, reviews |
+| `src/hermes_cinema/mcp_servers/letterboxd_taste/` | MCP server: diary, own reviews, watchlist, stats, taste profile |
+| `src/hermes_cinema/mcp_servers/cinema_catalog/` | MCP server: TMDB film sheets, releases, showtimes, reviews |
 | `src/hermes_cinema/admin/` | Admin web UI: CSV import, DB browser, source status |
 | `hermes/` | Hermes setup guide ([hermes/README.md](hermes/README.md)) and skills (LLM instructions) |
 | `tests/` | Tests |
@@ -60,17 +61,19 @@ uv run hermes-cinema smoke --notify   # also alert on Telegram (TELEGRAM_BOT_TOK
 # daily, e.g. crontab: 0 8 * * * cd /path/to/hermes-cinema && uv run hermes-cinema smoke --notify
 ```
 
-MCP server `letterboxd-taste` (stdio), tools `get_diary`, `get_watchlist`, `get_stats`, `get_taste_profile`, `refresh_from_rss`:
+MCP server `letterboxd-taste` (stdio), tools `get_diary`, `get_reviews`, `get_watchlist`, `get_stats`, `get_taste_profile`, `refresh_from_rss`:
 
 ```bash
 uv run hermes-cinema mcp-taste
 ```
 
-MCP server `cinema-catalog` (stdio), tools `movie_details`, `streaming_candidates`, `tonight_candidates`, `showtimes`, `releases_this_week`, `reviews`, `source_health` (France, 24 h cache; set `STREAMING_PLATFORMS` to your subscriptions):
+MCP server `cinema-catalog` (stdio), tools `movie_details`, `film_sheet`, `tonight_candidates`, `showtimes`, `releases_this_week`, `reviews`, `source_health` (France, 24 h cache):
 
 ```bash
 uv run hermes-cinema mcp-catalog
 ```
+
+Streaming availability is off by default. Set `STREAMING_ENABLED=true` (and `STREAMING_PLATFORMS` to your subscriptions) to limit "ce soir" to films on your platforms and expose `streaming_candidates`.
 
 In Hermes `config.yaml`:
 
