@@ -16,6 +16,13 @@
         {% set value = row[field] %}
         {% if kind == "poster" %}
           <td class="poster">{% if value %}<img src="https://image.tmdb.org/t/p/w92{{ value }}" alt="" loading="lazy">{% endif %}</td>
+        {% elif kind == "title" %}
+          <td>
+            <a href="/films/{{ row.film_id }}">{{ value }}</a>
+            {% for label, url in film_links(row.lb_uri, row.link_tmdb_id) %}
+              <a class="ext" href="{{ url }}" target="_blank" rel="noopener" title="Voir sur {{ label }}">{{ "LB" if label == "Letterboxd" else label }} ↗</a>
+            {% endfor %}
+          </td>
         {% elif kind == "list" %}
           <td>{{ value | json_list }}</td>
         {% elif kind == "rating" %}

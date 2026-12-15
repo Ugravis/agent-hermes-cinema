@@ -9,6 +9,7 @@ from hermes_cinema.admin.deps import Conn, render, require_auth
 router = APIRouter(dependencies=[Depends(require_auth)])
 PAGE_SIZE = 50
 TITLE = "coalesce(f.title_fr, f.lb_title)"
+LINK_COLS = "f.id AS film_id, f.lb_uri, f.tmdb_id AS link_tmdb_id, "
 FILM_SEARCH = ("f.lb_title", "f.title_fr", "f.original_title", "f.directors")
 
 
@@ -27,15 +28,15 @@ TABS = {
         "Vus",
         (
             ("", "poster_path", "poster"),
-            ("Titre", "title", "text"),
+            ("Titre", "title", "title"),
             ("Année", "year", "num"),
             ("Réalisation", "directors", "list"),
             ("Genres", "genres", "list"),
             ("Note", "rating", "rating"),
             ("♥", "liked", "bool"),
         ),
-        f"f.poster_path, {TITLE} AS title, f.lb_year AS year, f.directors, f.genres, "
-        "u.rating, u.liked",
+        LINK_COLS + f"f.poster_path, {TITLE} AS title, f.lb_year AS year, f.directors, "
+        "f.genres, u.rating, u.liked",
         "films f JOIN user_films u ON u.film_id = f.id WHERE u.watched = 1",
         "u.rating IS NULL, u.rating DESC, title",
         FILM_SEARCH,
@@ -44,7 +45,7 @@ TABS = {
         "Journal",
         (
             ("Vu le", "watched_on", "date"),
-            ("Titre", "title", "text"),
+            ("Titre", "title", "title"),
             ("Note", "rating", "rating"),
             ("Revu", "rewatch", "bool"),
             ("♥", "liked", "bool"),
@@ -52,7 +53,9 @@ TABS = {
             ("Tags", "tags", "text"),
             ("Source", "source", "text"),
         ),
-        f"d.watched_on, {TITLE} AS title, d.rating, d.rewatch, d.liked, d.review, d.tags, d.source",
+        LINK_COLS
+        + f"d.watched_on, {TITLE} AS title, d.rating, d.rewatch, d.liked, d.review, d.tags, "
+        "d.source",
         "diary_entries d JOIN films f ON f.id = d.film_id WHERE 1",
         "d.watched_on DESC",
         (*FILM_SEARCH, "d.review", "d.tags"),
@@ -61,15 +64,15 @@ TABS = {
         "Watchlist",
         (
             ("", "poster_path", "poster"),
-            ("Titre", "title", "text"),
+            ("Titre", "title", "title"),
             ("Année", "year", "num"),
             ("Réalisation", "directors", "list"),
             ("Genres", "genres", "list"),
             ("TMDB", "tmdb_rating", "num"),
             ("Ajouté le", "added_on", "date"),
         ),
-        f"f.poster_path, {TITLE} AS title, f.lb_year AS year, f.directors, f.genres, "
-        "round(f.tmdb_rating, 1) AS tmdb_rating, w.added_on",
+        LINK_COLS + f"f.poster_path, {TITLE} AS title, f.lb_year AS year, f.directors, "
+        "f.genres, round(f.tmdb_rating, 1) AS tmdb_rating, w.added_on",
         "watchlist w JOIN films f ON f.id = w.film_id WHERE 1",
         "w.added_on DESC, title",
         FILM_SEARCH,
@@ -77,13 +80,13 @@ TABS = {
     "films": Tab(
         "Films",
         (
-            ("Titre Letterboxd", "lb_title", "text"),
+            ("Titre Letterboxd", "lb_title", "title"),
             ("Année", "lb_year", "num"),
             ("Titre FR", "title_fr", "text"),
             ("TMDB id", "tmdb_id", "num"),
             ("Enrichi le", "enriched_at", "date"),
         ),
-        "f.lb_title, f.lb_year, f.title_fr, f.tmdb_id, f.enriched_at",
+        LINK_COLS + "f.lb_title, f.lb_year, f.title_fr, f.tmdb_id, f.enriched_at",
         "films f WHERE 1",
         "f.tmdb_id IS NOT NULL, f.lb_title",
         FILM_SEARCH,
@@ -116,7 +119,12 @@ def browse(request: Request, conn: Conn, tab: str = "watched", q: str = "", page
         f"SELECT {spec.select} FROM {spec.source}{where} ORDER BY {spec.order} LIMIT ? OFFSET ?",
         [*params, PAGE_SIZE, (page - 1) * PAGE_SIZE],
     ).fetchall()
+    counts = {
+        key: conn.execute(f"SELECT count(*) FROM {t.source}").fetchone()[0]
+        for key, t in TABS.items()
+    }
     context = {
+        "counts": counts,
         "tabs": TABS,
         "tab": tab,
         "spec": spec,

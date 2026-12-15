@@ -94,3 +94,29 @@ td.date { white-space: nowrap; font-variant-numeric: tabular-nums; }
 #import-result:not(:empty) { margin-top: 1rem; }
 .card > h2:first-child { margin-top: 0; }
 .card form, form.card { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
+.tabs .count {
+  display: inline-block; min-width: 1.6em; margin-left: .25rem; padding: 0 .4rem;
+  font-size: .75rem; line-height: 1.5; text-align: center; font-variant-numeric: tabular-nums;
+  color: var(--muted); background: var(--bg); border: 1px solid var(--border); border-radius: 99px;
+}
+.tabs a[aria-current="page"] .count { color: var(--accent); border-color: var(--accent); }
+a.ext { margin-left: .35rem; font-size: .72rem; color: var(--muted); text-decoration: none; white-space: nowrap; }
+a.ext:hover { color: var(--accent); }
+.film { display: grid; grid-template-columns: 220px 1fr; gap: 2rem; align-items: start; }
+@media (max-width: 700px) { .film { grid-template-columns: 1fr; } }
+.film-poster img, .poster-placeholder { width: 100%; border-radius: 8px; display: block; }
+.poster-placeholder {
+  aspect-ratio: 2 / 3; display: grid; place-items: center;
+  background: var(--surface); border: 1px dashed var(--border); color: var(--muted);
+}
+.film-body h1 { margin-bottom: .25rem; }
+.film-body h1 .muted { font-weight: 400; }
+.film-links { display: flex; gap: 1rem; }
+.facts { display: grid; grid-template-columns: max-content 1fr; gap: .35rem 1.25rem; margin: 1rem 0; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; }
+.overview { max-width: 65ch; }
+.diary-entry { margin-bottom: .75rem; }
+.diary-head { display: flex; flex-wrap: wrap; gap: .4rem 1rem; align-items: center; }
+.diary-head .source { margin-left: auto; font-size: .8rem; }
+.review { white-space: pre-line; margin: .75rem 0 0; max-width: 75ch; }

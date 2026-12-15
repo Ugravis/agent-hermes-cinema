@@ -5,7 +5,7 @@
 
 <nav class="tabs">
   {% for key, t in tabs.items() %}
-    <a href="/browse?tab={{ key }}" {% if key == tab %}aria-current="page"{% endif %}>{{ t.label }}</a>
+    <a href="/browse?tab={{ key }}" {% if key == tab %}aria-current="page"{% endif %}>{{ t.label }} <span class="count">{{ counts[key] }}</span></a>
   {% endfor %}
 </nav>
 

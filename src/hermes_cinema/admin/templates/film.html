@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<p><a href="/browse">← Base</a></p>
+
+<article class="film">
+  <div class="film-poster">
+    {% if film.poster_path %}
+      <img src="https://image.tmdb.org/t/p/w342{{ film.poster_path }}" alt="Affiche de {{ title }}">
+    {% else %}
+      <div class="poster-placeholder">Pas d'affiche</div>
+    {% endif %}
+  </div>
+
+  <div class="film-body">
+    <h1>{{ title }} {% if film.lb_year %}<span class="muted">({{ film.lb_year }})</span>{% endif %}</h1>
+    {% if film.original_title and film.original_title != title %}
+      <p class="muted">Titre original : {{ film.original_title }}</p>
+    {% endif %}
+
+    <p class="film-links">
+      {% for label, url in film_links(film.lb_uri, film.tmdb_id) %}
+        <a href="{{ url }}" target="_blank" rel="noopener">{{ label }} ↗</a>
+      {% else %}
+        <span class="muted">Aucun lien externe.</span>
+      {% endfor %}
+    </p>
+
+    <dl class="facts">
+      <dt>Réalisation</dt><dd>{{ film.directors | json_list or "—" }}</dd>
+      <dt>Genres</dt><dd>{{ film.genres | json_list or "—" }}</dd>
+      <dt>Durée</dt><dd>{% if film.runtime %}{{ film.runtime // 60 }} h {{ "%02d" | format(film.runtime % 60) }}{% else %}—{% endif %}</dd>
+      <dt>Note TMDB</dt><dd>{{ "%.1f" | format(film.tmdb_rating) if film.tmdb_rating else "—" }}</dd>
+    </dl>
+
+    {% if film.overview %}<p class="overview">{{ film.overview }}</p>{% endif %}
+
+    <h2>Moi</h2>
+    <dl class="facts">
+      <dt>Vu</dt><dd>{{ "oui" if state and state.watched else "non" }}</dd>
+      <dt>Ma note</dt><dd>{% if state and state.rating is not none %}{{ "%g" | format(state.rating) }} / 5{% if state.rated_on %} <span class="muted">(le {{ state.rated_on }})</span>{% endif %}{% else %}—{% endif %}</dd>
+      <dt>Coup de cœur</dt><dd>{{ "♥" if state and state.liked else "—" }}</dd>
+      <dt>Watchlist</dt><dd>{% if watchlist %}oui <span class="muted">(ajouté le {{ watchlist.added_on }})</span>{% else %}non{% endif %}</dd>
+    </dl>
+  </div>
+</article>
+
+<h2>Journal <span class="muted">({{ diary | length }})</span></h2>
+{% for entry in diary %}
+  <section class="card diary-entry">
+    <div class="diary-head">
+      <strong class="date">{{ entry.watched_on }}</strong>
+      {% if entry.rating is not none %}<span>{{ "%g" | format(entry.rating) }} / 5</span>{% endif %}
+      {% if entry.rewatch %}<span class="badge">revu</span>{% endif %}
+      {% if entry.liked %}<span>♥</span>{% endif %}
+      {% if entry.tags %}<span class="muted">{{ entry.tags }}</span>{% endif %}
+      <span class="muted source">source : {{ entry.source }}</span>
+    </div>
+    {% if entry.review %}<p class="review">{{ entry.review }}</p>{% endif %}
+  </section>
+{% else %}
+  <p class="muted">Aucun visionnage enregistré.</p>
+{% endfor %}
+
+<h2>Technique</h2>
+<dl class="facts muted">
+  <dt>Id interne</dt><dd>{{ film.id }}</dd>
+  <dt>Titre Letterboxd</dt><dd>{{ film.lb_title }}</dd>
+  <dt>TMDB id</dt><dd>{{ film.tmdb_id or "—" }}</dd>
+  <dt>Enrichi le</dt><dd>{{ film.enriched_at or "—" }}</dd>
+  <dt>Ajouté le</dt><dd>{{ film.created_at }}</dd>
+</dl>
+{% endblock %}
