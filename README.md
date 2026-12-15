@@ -24,6 +24,7 @@ Sources: Letterboxd (CSV + RSS), TMDB, AlloCiné
 | `src/hermes_cinema/mcp_servers/letterboxd_taste/` | MCP server: diary, watchlist, stats, taste profile |
 | `src/hermes_cinema/mcp_servers/cinema_catalog/` | MCP server: TMDB, streaming availability, releases, showtimes, reviews |
 | `src/hermes_cinema/admin/` | Admin web UI: CSV import, DB browser, source status |
+| `hermes/skills/` | Hermes skills (LLM instructions), copied to `~/.hermes/skills/` |
 | `tests/` | Tests |
 
 ## Setup
@@ -57,7 +58,7 @@ MCP server `letterboxd-taste` (stdio), tools `get_diary`, `get_watchlist`, `get_
 uv run hermes-cinema mcp-taste
 ```
 
-MCP server `cinema-catalog` (stdio), tools `movie_details`, `streaming_candidates` (France, 24 h cache; set `STREAMING_PLATFORMS` to your subscriptions):
+MCP server `cinema-catalog` (stdio), tools `movie_details`, `streaming_candidates`, `tonight_candidates` (France, 24 h cache; set `STREAMING_PLATFORMS` to your subscriptions):
 
 ```bash
 uv run hermes-cinema mcp-catalog

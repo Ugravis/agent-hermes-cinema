@@ -5,13 +5,14 @@ from contextlib import contextmanager
 
 from mcp.server.mcpserver import MCPServer
 
-from hermes_cinema import db
+from hermes_cinema import db, tonight
 from hermes_cinema.catalog import JUSTWATCH_ATTRIBUTION, Catalog
 
 server = MCPServer(
     "cinema-catalog",
     instructions=(
-        "External film data for France: TMDB film sheets and streaming availability. "
+        "External film data for France: TMDB film sheets, streaming availability and "
+        "tonight's watchlist picks. "
         "When showing streaming platforms to the user, credit JustWatch."
     ),
 )
@@ -41,6 +42,17 @@ def streaming_candidates(tmdb_ids: list[int]) -> dict:
     with _catalog() as catalog:
         films = catalog.streaming(tmdb_ids[:200])
     return {"count": len(films), "films": films, "attribution": JUSTWATCH_ATTRIBUTION}
+
+
+@server.tool()
+def tonight_candidates(limit: int = 15) -> dict:
+    """« Ce soir »: films from the user's watchlist streamable tonight on their subscriptions,
+    ranked by a deterministic pre-score (genre and director affinity from their ratings,
+    TMDB rating). Each candidate has platforms, synopsis, score breakdown and the favourite
+    genres or known directors it matches. Pick the best 5 from these."""
+    with _catalog() as catalog:
+        result = tonight.candidates(catalog.conn, catalog, limit=max(1, min(limit, 30)))
+    return result | {"attribution": JUSTWATCH_ATTRIBUTION}
 
 
 def main() -> None:
