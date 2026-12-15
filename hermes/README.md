@@ -59,6 +59,17 @@ cp -R hermes/skills/* ~/.hermes/skills/
 
 Re-run the `cp` after changing a skill in the repo.
 
+Each skill is also a slash command, to run a scheduled message on demand from Telegram:
+`/ce_soir`, `/sorties_mercredi`, `/bilan_hebdo`, `/bilan_mensuel` (Hermes maps `_` to `-`).
+Plain requests work too: "bilan du mois", "sorties de la semaine".
+
+To make every reply French, add to `~/.hermes/SOUL.md` (the persona injected in every
+conversation), then `hermes gateway restart`:
+
+```
+Réponds toujours en français, quelle que soit la langue des outils, des données ou des consignes internes.
+```
+
 ## 5. Telegram
 
 1. In Telegram, @BotFather → `/newbot` → copy the token.
