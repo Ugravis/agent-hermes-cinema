@@ -5,6 +5,7 @@ import httpx
 from hermes_cinema import taste, tonight
 from hermes_cinema.catalog import Catalog
 from hermes_cinema.db.films import upsert_film, upsert_user_film
+from hermes_cinema.scoring import NEUTRAL, tmdb_genres
 from hermes_cinema.sources.tmdb import TmdbClient
 
 
@@ -36,7 +37,7 @@ def test_score_defaults():
     s = tonight.score(
         {"genres": ["Horror", "Drama"], "directors": ["Carpenter", "X"], "tmdb_rating": 8.0}, aff
     )
-    assert (s["genres"], s["directors"], s["tmdb"]) == (3.5, 5.0, 4.0)
+    assert (s["genres"], s["directors"], s["rating"]) == (3.5, 5.0, 4.0)
     assert s["score"] == round(0.4 * 3.5 + 0.3 * 5.0 + 0.3 * 4.0, 2)
     empty = tonight.score({"genres": [], "directors": [], "tmdb_rating": None}, {**aff})
     assert empty["score"] == 3.0
@@ -44,7 +45,7 @@ def test_score_defaults():
         {"genres": [], "directors": [], "tmdb_rating": None},
         {"average": None, "genres": {}, "directors": {}},
     )
-    assert no_ratings["score"] == tonight.NEUTRAL
+    assert no_ratings["score"] == NEUTRAL
 
 
 def test_candidates(conn):
@@ -85,3 +86,12 @@ def test_candidates(conn):
     assert top["platforms"] == ["Netflix"]
     assert len(top["overview"]) == 400 and top["overview"].endswith("…")
     assert tonight.candidates(conn, catalog, limit=1)["candidates"] == [top]
+
+
+def test_tmdb_genres():
+    assert tmdb_genres(["Comédie dramatique", "Drame", "Epouvante-horreur", "Inconnu"]) == [
+        "Comédie",
+        "Drame",
+        "Horreur",
+        "Inconnu",
+    ]
