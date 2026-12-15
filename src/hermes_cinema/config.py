@@ -12,6 +12,8 @@ class Settings(BaseSettings):
     letterboxd_username: str = ""
     tmdb_api_key: str = ""
     allocine_cinema_id: str = ""
+    # Comma-separated TMDB provider names you subscribe to (e.g. "Netflix,Canal+"). Empty: all.
+    streaming_platforms: str = ""
     admin_user: str = "admin"
     admin_password: str = ""
 

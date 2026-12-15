@@ -78,6 +78,10 @@ class TmdbClient:
     def movie_details(self, tmdb_id: int, language: str = "fr-FR") -> dict:
         return self.get(f"/movie/{tmdb_id}", language=language, append_to_response="credits")
 
+    def watch_providers(self, tmdb_id: int) -> dict:
+        """Streaming offers per country (data from JustWatch)."""
+        return self.get(f"/movie/{tmdb_id}/watch/providers")
+
 
 @dataclass
 class EnrichReport:

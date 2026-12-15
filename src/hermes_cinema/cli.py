@@ -15,10 +15,15 @@ def main(argv: list[str] | None = None) -> None:
     sub.add_parser("refresh-rss", help="update the diary from the Letterboxd RSS feed")
     sub.add_parser("enrich", help="resolve TMDB ids and fetch film metadata")
     sub.add_parser("mcp-taste", help="run the letterboxd-taste MCP server (stdio)")
+    sub.add_parser("mcp-catalog", help="run the cinema-catalog MCP server (stdio)")
     args = parser.parse_args(argv)
 
     if args.command == "mcp-taste":
         from hermes_cinema.mcp_servers.letterboxd_taste.server import main as serve
+
+        return serve()
+    if args.command == "mcp-catalog":
+        from hermes_cinema.mcp_servers.cinema_catalog.server import main as serve
 
         return serve()
 
