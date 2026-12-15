@@ -5,6 +5,7 @@ from dataclasses import dataclass
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 
+from hermes_cinema import health
 from hermes_cinema.admin.deps import Conn, render, require_auth
 from hermes_cinema.sources import letterboxd_rss, tmdb
 
@@ -30,6 +31,13 @@ def _refresh_tmdb(conn) -> str:
     )
 
 
+def _smoke(conn) -> str:
+    result = health.smoke(conn)
+    if not result["ok"]:
+        raise RuntimeError(result["alert"])
+    return f"{len(result['checks'])} sources OK"
+
+
 SOURCES = {
     "letterboxd_csv": Source("Letterboxd (export CSV)", "Historique complet, import manuel."),
     "letterboxd_rss": Source(
@@ -37,6 +45,11 @@ SOURCES = {
     ),
     "tmdb": Source(
         "TMDB", "Résolution des ids TMDB, genres, réalisateurs, résumés.", _refresh_tmdb
+    ),
+    "smoke": Source(
+        "Test des sources",
+        "Vérifie en direct Letterboxd, TMDB et AlloCiné (séances, sorties, critiques).",
+        _smoke,
     ),
 }
 

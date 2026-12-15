@@ -52,13 +52,21 @@ uv run hermes-cinema refresh-rss                                   # latest diar
 uv run hermes-cinema enrich                                        # TMDB ids, genres, directors
 ```
 
+Source health (live check of Letterboxd, TMDB, AlloCiné; exit code 1 and optional Telegram alert on failure):
+
+```bash
+uv run hermes-cinema smoke            # print results
+uv run hermes-cinema smoke --notify   # also alert on Telegram (TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID)
+# daily, e.g. crontab: 0 8 * * * cd /path/to/hermes-cinema && uv run hermes-cinema smoke --notify
+```
+
 MCP server `letterboxd-taste` (stdio), tools `get_diary`, `get_watchlist`, `get_stats`, `get_taste_profile`, `refresh_from_rss`:
 
 ```bash
 uv run hermes-cinema mcp-taste
 ```
 
-MCP server `cinema-catalog` (stdio), tools `movie_details`, `streaming_candidates`, `tonight_candidates`, `showtimes`, `releases_this_week`, `reviews` (France, 24 h cache; set `STREAMING_PLATFORMS` to your subscriptions):
+MCP server `cinema-catalog` (stdio), tools `movie_details`, `streaming_candidates`, `tonight_candidates`, `showtimes`, `releases_this_week`, `reviews`, `source_health` (France, 24 h cache; set `STREAMING_PLATFORMS` to your subscriptions):
 
 ```bash
 uv run hermes-cinema mcp-catalog

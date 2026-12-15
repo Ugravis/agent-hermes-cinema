@@ -14,6 +14,9 @@ class Settings(BaseSettings):
     allocine_cinema_id: str = ""
     # Comma-separated TMDB provider names you subscribe to (e.g. "Netflix,Canal+"). Empty: all.
     streaming_platforms: str = ""
+    # Telegram bot used for source alerts (same bot as the Hermes gateway is fine).
+    telegram_bot_token: str = ""
+    telegram_chat_id: str = ""
     admin_user: str = "admin"
     admin_password: str = ""
 
