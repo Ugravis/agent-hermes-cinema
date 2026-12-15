@@ -24,7 +24,7 @@ Sources: Letterboxd (CSV + RSS), TMDB, AlloCiné
 | `src/hermes_cinema/mcp_servers/letterboxd_taste/` | MCP server: diary, watchlist, stats, taste profile |
 | `src/hermes_cinema/mcp_servers/cinema_catalog/` | MCP server: TMDB, streaming availability, releases, showtimes, reviews |
 | `src/hermes_cinema/admin/` | Admin web UI: CSV import, DB browser, source status |
-| `hermes/skills/` | Hermes skills (LLM instructions), copied to `~/.hermes/skills/` |
+| `hermes/` | Hermes setup guide ([hermes/README.md](hermes/README.md)) and skills (LLM instructions) |
 | `tests/` | Tests |
 
 ## Setup
