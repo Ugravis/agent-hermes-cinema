@@ -1,0 +1,110 @@
+"""External film data from TMDB (details, French streaming offers), cached in SQLite."""
+
+import sqlite3
+from collections.abc import Callable, Iterable
+
+from hermes_cinema import cache
+from hermes_cinema.config import settings
+from hermes_cinema.sources.tmdb import TmdbClient
+
+REGION = "FR"
+POSTER_BASE = "https://image.tmdb.org/t/p/w342"
+JUSTWATCH_ATTRIBUTION = "Streaming availability data provided by JustWatch (via TMDB)."
+# Offers watchable without paying per film.
+INCLUDED = ("flatrate", "free", "ads")
+OFFER_TYPES = (*INCLUDED, "rent", "buy")
+
+
+class Catalog:
+    """TMDB lookups behind a 24 h cache. The TMDB client is only built on a cache miss."""
+
+    def __init__(
+        self,
+        conn: sqlite3.Connection,
+        client_factory: Callable[[], TmdbClient] = TmdbClient,
+        platforms: str | None = None,
+    ):
+        self.conn = conn
+        self._client_factory = client_factory
+        self._client: TmdbClient | None = None
+        raw = settings.streaming_platforms if platforms is None else platforms
+        self.platforms = [p.strip().casefold() for p in raw.split(",") if p.strip()]
+
+    @property
+    def client(self) -> TmdbClient:
+        if self._client is None:
+            self._client = self._client_factory()
+        return self._client
+
+    def movie_details(self, tmdb_id: int) -> dict:
+        """Compact French film sheet: titles, year, genres, directors, cast, synopsis, rating."""
+        return cache.cached(
+            self.conn, f"tmdb:details:{tmdb_id}", lambda: _details(self.client, tmdb_id)
+        )
+
+    def providers(self, tmdb_id: int) -> dict:
+        """French offers by type (flatrate, free, ads, rent, buy) and the TMDB watch page."""
+        return cache.cached(
+            self.conn,
+            f"tmdb:providers:{REGION}:{tmdb_id}",
+            lambda: _providers(self.client, tmdb_id),
+        )
+
+    def subscribed(self, names: Iterable[str]) -> list[str]:
+        """Providers matching STREAMING_PLATFORMS (prefix match: 'Netflix' covers its ad tier)."""
+        names = list(names)
+        if not self.platforms:
+            return names
+        return [n for n in names if any(n.casefold().startswith(p) for p in self.platforms)]
+
+    def streaming(self, tmdb_ids: Iterable[int]) -> list[dict]:
+        """Films among `tmdb_ids` watchable on a subscribed platform in France, input order kept."""
+        available = []
+        for tmdb_id in dict.fromkeys(tmdb_ids):
+            offers = self.providers(tmdb_id)
+            included = list(dict.fromkeys(n for t in INCLUDED for n in offers.get(t, [])))
+            platforms = self.subscribed(included)
+            if platforms:
+                available.append(
+                    {
+                        "tmdb_id": tmdb_id,
+                        "title": self.title(tmdb_id),
+                        "platforms": platforms,
+                        "link": offers.get("link"),
+                    }
+                )
+        return available
+
+    def title(self, tmdb_id: int) -> str | None:
+        row = self.conn.execute(
+            "SELECT coalesce(title_fr, lb_title) FROM films WHERE tmdb_id = ?", (tmdb_id,)
+        ).fetchone()
+        return row[0] if row else self.movie_details(tmdb_id)["title"]
+
+
+def _details(client: TmdbClient, tmdb_id: int) -> dict:
+    d = client.movie_details(tmdb_id)
+    credits = d.get("credits", {})
+    return {
+        "tmdb_id": tmdb_id,
+        "title": d.get("title"),
+        "original_title": d.get("original_title"),
+        "year": int(d["release_date"][:4]) if d.get("release_date") else None,
+        "release_date": d.get("release_date") or None,
+        "genres": [g["name"] for g in d.get("genres", [])],
+        "directors": [c["name"] for c in credits.get("crew", []) if c.get("job") == "Director"],
+        "cast": [c["name"] for c in credits.get("cast", [])[:5]],
+        "runtime": d.get("runtime"),
+        "overview": d.get("overview") or None,
+        "tmdb_rating": d.get("vote_average"),
+        "tmdb_votes": d.get("vote_count"),
+        "poster": f"{POSTER_BASE}{d['poster_path']}" if d.get("poster_path") else None,
+    }
+
+
+def _providers(client: TmdbClient, tmdb_id: int) -> dict:
+    region = client.watch_providers(tmdb_id).get("results", {}).get(REGION, {})
+    offers: dict = {"link": region.get("link")}
+    for kind in OFFER_TYPES:
+        offers[kind] = [p["provider_name"] for p in region.get(kind, [])]
+    return offers

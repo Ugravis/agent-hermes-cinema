@@ -57,6 +57,12 @@ MCP server `letterboxd-taste` (stdio), tools `get_diary`, `get_watchlist`, `get_
 uv run hermes-cinema mcp-taste
 ```
 
+MCP server `cinema-catalog` (stdio), tools `movie_details`, `streaming_candidates` (France, 24 h cache; set `STREAMING_PLATFORMS` to your subscriptions):
+
+```bash
+uv run hermes-cinema mcp-catalog
+```
+
 In Hermes `config.yaml`:
 
 ```yaml
@@ -64,6 +70,9 @@ mcp_servers:
   letterboxd-taste:
     command: uv
     args: ["run", "--directory", "/path/to/hermes-cinema", "hermes-cinema", "mcp-taste"]
+  cinema-catalog:
+    command: uv
+    args: ["run", "--directory", "/path/to/hermes-cinema", "hermes-cinema", "mcp-catalog"]
 ```
 
 Admin UI (basic auth from `ADMIN_USER` / `ADMIN_PASSWORD`):
