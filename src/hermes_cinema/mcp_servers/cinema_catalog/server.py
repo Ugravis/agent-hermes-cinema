@@ -107,5 +107,15 @@ def reviews(title: str, year: int | None = None, allocine_id: int | None = None)
         return catalog.reviews(title, year, allocine_id)
 
 
+@server.tool()
+def source_health() -> dict:
+    """Live check of every data source (Letterboxd RSS, TMDB, AlloCiné showtimes, releases,
+    reviews). `ok` is false when one is broken; `alert` then explains which, in French."""
+    from hermes_cinema.health import smoke
+
+    with _catalog() as catalog:
+        return smoke(catalog.conn)
+
+
 def main() -> None:
     server.run("stdio")
