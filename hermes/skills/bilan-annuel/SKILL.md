@@ -7,47 +7,58 @@ description: Yearly film recap of the user's Letterboxd diary (totals, month by 
 
 Always deliver a message, even when there is nothing to report: never answer `[SILENT]`.
 Write everything in French.
+Your final response **is** the message the user reads: output the message itself and nothing
+else. No preamble, no report on what you did, and never write it to a file. Only call the tools
+named below.
 
-1. Call `letterboxd-taste.refresh_from_rss`.
-2. Call `letterboxd-taste.get_stats` with the year the user names (`"2025"`). Otherwise use
-   `"last_year"` in January and `"this_year"` the rest of the year (then say it is the year
+1. Call `mcp__letterboxd_taste__refresh_from_rss`.
+2. Call `mcp__letterboxd_taste__get_stats` with `period` set to the year the user names
+   (`period: "2025"`). Otherwise use `period: "last_year"` in January and
+   `period: "this_year"` the rest of the year (then say it is the year
    so far). If `viewings` is 0, say so in one line and stop.
-3. For comparison, call `get_stats` for the year before (`"YYYY"`); skip the comparison if it
+3. For comparison, call `mcp__letterboxd_taste__get_stats` with `period: "YYYY"` for the year before; skip the comparison if it
    has no viewings.
-4. Call `letterboxd-taste.get_reviews` with `date_from`/`date_to` set to the `period` bounds
+4. Call `mcp__letterboxd_taste__get_reviews` with `date_from`/`date_to` set to the `period` bounds
    and `limit: 100`.
-5. Reply:
+5. Reply with this layout, replacing every `{…}` with tool data:
 
    ```
-   ## 🎆 Ton année ciné 2026
+   ## 🎆 Ton année ciné {année}
 
    **En chiffres**
-   • N films (M revisionnages) · 142 h, soit 6 jours
-   • Moyenne : 3,6/5 (3,4 en 2025)
-   • ❤️ 12 likes
-   • Notes : ★★★★★ ×6 · ★★★★ ×21 · ★★★ ×15 …
+   • {films} films ({rewatches} revisionnages) · {runtime}
+   • Moyenne : {average_rating}/5 ({moyenne de l'année d'avant} en {année d'avant})
+   • ❤️ {liked} likes
+   • Notes : {rating_stars}
 
    **Mois par mois**
-   • Le plus cinéphile : mars (12 films)
-   • Le mieux noté : juin (4,2/5) (months with at least 3 viewings, from `by_month`)
+   • Le plus cinéphile : {busiest_month} ({viewings} films)
+   • Le mieux noté : {best_rated_month} ({average_rating}/5)
 
    **Tes goûts de l'année**
-   • Genres : Thriller (24), Drame (18), Comédie (9)
-   • Réalisateurs : … (only with count ≥ 2)
+   • Genres : {les 3 premiers top_genres, avec leur nombre}
+   • Réalisateurs : {top_directors, avec leur nombre}
 
    **🏆 Top 5**
-   1. **[A](url)** ★★★★★
-   > court extrait de son commentaire, if any
+   1. **[{title}]({url})** {stars}
+   > {court extrait de review}
 
-   **💔 Déception** : **[Z](url)** ★½ (lowest of `worst_rated`, only if below 3)
+   **💔 Déception** : **[{title}]({url})** {stars}
 
    **Résumé perso**
-   4–5 phrases : ce qui a marqué l'année, ce qu'il a aimé ou reproché aux films dans ses
-   commentaires, évolution par rapport à l'année d'avant.
+   {4–5 phrases}
    ```
 
-   Drop `Mois par mois` when `by_month` is absent. Quote reviews word for word. Never invent
-   data.
+   - Copy figures and `stars` from the tool without recomputing them. Write months in French.
+   - Top 5 is `best_rated`. Quote at most one sentence of `review`, word for word; no quote
+     line when it is null.
+   - Déception is the first of `worst_rated`; drop the line if its rating is 3 or more.
+   - Directors: only those with a count of 2 or more; drop the line if there is none.
+   - Drop `Mois par mois` when `by_month` is absent, and its second line when
+     `best_rated_month` is null.
+   - Résumé perso: talk to the user (« tu »). Do not repeat the figures above. Say what they
+     loved or criticised according to their written reviews, what links their favourites, and
+     how the year differs from the one before. Never invent data.
 
 ## Format
 

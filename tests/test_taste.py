@@ -104,6 +104,9 @@ def test_stats_by_month(seeded):
         {"month": "2026-11", "viewings": 1, "average_rating": 3.0},
         {"month": "2026-12", "viewings": 2, "average_rating": 4.75},
     ]
+    assert s["busiest_month"]["month"] == "2026-12"
+    assert s["best_rated_month"] is None  # no month has 3 viewings
+    assert (s["runtime"], s["rating_stars"]) == ("6 h 44", "★★★★★ ×1 · ★★★★½ ×1 · ★★★ ×1")
     assert s["worst_rated"][0]["title"] == "Heat"
     assert s["best_rated"][0]["url"].startswith("https://letterboxd.com/tmdb/")
     assert "by_month" not in taste.stats(seeded, "this_month", TODAY)
@@ -143,5 +146,8 @@ def test_mcp_server_tools(seeded, monkeypatch):
         "get_taste_profile",
         "refresh_from_rss",
     }
+    stats = next(t for t in asyncio.run(server.server.list_tools()) if t.name == "get_stats")
+    # A default would silently turn a misnamed argument into another period's recap.
+    assert stats.input_schema["required"] == ["period"]
     result = asyncio.run(server.server.call_tool("get_watchlist", {}))
     assert json.loads(result.content[0].text)["count"] == 1

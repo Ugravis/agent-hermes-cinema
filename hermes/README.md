@@ -114,7 +114,7 @@ TZ_OPT="--timezone Europe/Paris --deliver telegram"
 hermes cron create "0 9 * * 3"  "Envoie le digest des sorties cinéma de la semaine." --name sorties-mercredi --skill sorties-mercredi $TZ_OPT
 hermes cron create "0 20 * * 0" "Envoie le bilan ciné de la semaine." --name bilan-hebdo --skill bilan-hebdo $TZ_OPT
 hermes cron create "0 10 1 * *" "Envoie le bilan ciné du mois écoulé." --name bilan-mensuel --skill bilan-mensuel $TZ_OPT
-hermes cron create "0 11 1 1 *" "Envoie le bilan ciné de l'année écoulée." --name bilan-annuel --skill bilan-annuel $TZ_OPT
+hermes cron create "0 11 1 1 *" "Envoie le bilan ciné annuel." --name bilan-annuel --skill bilan-annuel $TZ_OPT
 hermes cron list
 hermes cron run <job_id>        # run now, to test
 hermes cron runs <job_id>       # history: delivery=delivered / nothing sent

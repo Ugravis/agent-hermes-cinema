@@ -7,28 +7,31 @@ description: Monthly film recap with statistics (count, average rating, rating d
 
 Always deliver a message, even when there is nothing to report: never answer `[SILENT]`.
 Write everything in French.
+Your final response **is** the message the user reads: output the message itself and nothing
+else. No preamble, no report on what you did, and never write it to a file. Only call the tools
+named below.
 
-1. Call `letterboxd-taste.refresh_from_rss`.
-2. Call `letterboxd-taste.get_stats` with `period: "last_month"` (on the 1st, the month
+1. Call `mcp__letterboxd_taste__refresh_from_rss`.
+2. Call `mcp__letterboxd_taste__get_stats` with `period: "last_month"` (on the 1st, the month
    that just ended; use `"this_month"` or `"YYYY-MM"` if the user names another month).
    If `viewings` is 0, say so in one line and stop.
-3. For comparison, call `get_stats` for the month before (`"YYYY-MM"`) and
-   `letterboxd-taste.get_taste_profile` for the all-time averages.
-4. Call `letterboxd-taste.get_reviews` with `date_from`/`date_to` set to the `period` bounds.
+3. For comparison, call `mcp__letterboxd_taste__get_stats` with `period: "YYYY-MM"` for the month before and
+   `mcp__letterboxd_taste__get_taste_profile` for the all-time averages.
+4. Call `mcp__letterboxd_taste__get_reviews` with `date_from`/`date_to` set to the `period` bounds.
 5. Reply:
 
    ```
    ## 📅 Bilan ciné de novembre
 
    **En chiffres**
-   • N films (M revisionnages) · 21 h
+   • N films (M revisionnages) · 21 h 05
    • Moyenne : 3,6/5 (3,4 en octobre, 3,63 au total)
    • ❤️ 4 likes
-   • Notes : ★★★★★ ×2 · ★★★★ ×5 · ★★★ ×3 …
+   • Notes : ★★★★★ ×2 · ★★★★ ×5 …
 
    **Tes goûts du mois**
    • Genres : Thriller (4), Drame (3)
-   • Réalisateurs : … (only with count ≥ 2)
+   • Réalisateurs : …
 
    **🏆 Meilleurs films**
    • **[A](url)** ★★★★★
@@ -39,6 +42,8 @@ Write everything in French.
    ces données et sur ce qu'il a écrit dans ses commentaires.
    ```
 
+   Copy figures from the tool without recomputing them: `runtime`, `rating_stars`, and the
+   `stars` of `best_rated`. Directors: only with a count of 2 or more, else drop the line.
    Never invent data.
 
 ## Format

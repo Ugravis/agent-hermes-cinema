@@ -7,14 +7,17 @@ description: Sheet of one film with its poster, what critics say, and the user's
 
 Always deliver a message, even when there is nothing to report: never answer `[SILENT]`.
 Write everything in French.
+Your final response **is** the message the user reads: output the message itself and nothing
+else. No preamble, no report on what you did, and never write it to a file. Only call the tools
+named below.
 
 The title is the text after `/film`, possibly with a year ("Dune 1984"). If there is none, ask
 which film in one line and stop.
 
-1. Call `cinema-catalog.film_sheet` with the `title` (and `year` if given). If `found` is
+1. Call `mcp__cinema_catalog__film_sheet` with the `title` (and `year` if given). If `found` is
    false, say so in one line, suggest checking the spelling or adding the year, and stop.
-2. Call `cinema-catalog.reviews` with the sheet's title and year (skip silently if `found` is
-   false), and `letterboxd-taste.get_reviews` to know what the user praises or criticises.
+2. Call `mcp__cinema_catalog__reviews` with the sheet's title and year (skip silently if `found` is
+   false), and `mcp__letterboxd_taste__get_reviews` to know what the user praises or criticises.
 3. Reply:
 
    ```

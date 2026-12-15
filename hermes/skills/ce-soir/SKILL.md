@@ -7,16 +7,19 @@ description: Recommend 5 films to watch tonight from the user's Letterboxd watch
 
 Always deliver a message, even when there is nothing to report: never answer `[SILENT]`.
 Write everything in French.
+Your final response **is** the message the user reads: output the message itself and nothing
+else. No preamble, no report on what you did, and never write it to a file. Only call the tools
+named below.
 
-1. Call `cinema-catalog.tonight_candidates` (default limit 15): watchlist films, already
+1. Call `mcp__cinema_catalog__tonight_candidates` (default limit 15): watchlist films, already
    pre-scored.
-2. Call `letterboxd-taste.get_reviews`: what the user wrote about films they saw. Look for what
+2. Call `mcp__letterboxd_taste__get_reviews`: what the user wrote about films they saw. Look for what
    they praise or criticise (pace, acting, staging, tone…).
 3. If the user gave a constraint (mood, genre, max duration, "court", "léger"…), apply it
    first. Then choose **5 films** by combining `pre_score.score` with what their reviews say:
    a lower score can win when the film fits what they praise. Keep variety: not 5 films of the
    same genre or director. If fewer are available, say so and list them all.
-4. For each pick, call `cinema-catalog.reviews` with its title and year, and keep the gist of
+4. For each pick, call `mcp__cinema_catalog__reviews` with its title and year, and keep the gist of
    press and spectator opinions in a few words (skip silently if `found` is false).
 5. Reply:
 

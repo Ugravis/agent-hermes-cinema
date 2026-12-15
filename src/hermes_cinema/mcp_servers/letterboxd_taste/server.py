@@ -74,12 +74,13 @@ def get_watchlist() -> dict:
 
 
 @server.tool()
-def get_stats(period: str = "this_month") -> dict:
+def get_stats(period: str) -> dict:
     """Viewing statistics for a period: counts, average rating, rating distribution,
     top genres and directors, best and worst rated films, and the breakdown by month when
     the viewings span several months.
 
-    period: this_week, last_week, this_month, last_month, this_year, last_year, all,
+    period (required, the only argument): this_week, last_week, this_month, last_month,
+    this_year, last_year, all,
     a year ("2026") or a month ("2026-03"). Weeks start on Monday.
     """
     with _conn() as conn:
