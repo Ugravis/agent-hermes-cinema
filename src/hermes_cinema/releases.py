@@ -5,7 +5,7 @@ import sqlite3
 from datetime import date, timedelta
 
 from hermes_cinema import taste
-from hermes_cinema.catalog import Catalog
+from hermes_cinema.catalog import Catalog, truncate
 from hermes_cinema.scoring import prescore, tmdb_genres
 from hermes_cinema.sources.allocine import normalize_title
 
@@ -34,11 +34,13 @@ def week_releases(
     catalog: Catalog,
     today: date | None = None,
     showtime_days: int = 3,
+    limit: int = 10,
 ) -> dict:
     """New films of the release week, best pre-score first, with local showtimes.
 
     Showtimes cover `showtime_days` days from today (or from the Wednesday if later).
-    Films with an older release date are re-releases, listed apart.
+    Films with an older release date are re-releases, listed apart. Output is trimmed for
+    the LLM: `limit` releases, 3 re-releases, short synopsis, at most 6 times a day.
     """
     today = today or date.today()
     wednesday = release_wednesday(today)
@@ -52,7 +54,7 @@ def week_releases(
         for offset in range(max(0, showtime_days)):
             day = first_day + timedelta(days=offset)
             for film in catalog.showtimes(day):
-                times = [" ".join([t["time"], t["version"]]) for t in film["showtimes"]]
+                times = [" ".join([t["time"], t["version"]]) for t in film["showtimes"]][-6:]
                 if times:
                     showtimes.setdefault(film["allocine_id"], {})[day.isoformat()] = times
 
@@ -66,7 +68,8 @@ def week_releases(
         in_watchlist = key in watchlist and (
             year is None or watchlist[key] is None or abs(watchlist[key] - year) <= 1
         )
-        entry = film | {
+        entry = {k: v for k, v in film.items() if k != "cast"} | {
+            "synopsis": truncate(film["synopsis"], 200),
             "pre_score": prescore(genres, film["directors"], rating, aff),
             "matching_favourite_genres": [g for g in genres if aff["genres"].get(g, 0) >= 3.8],
             "known_directors": {
@@ -86,6 +89,7 @@ def week_releases(
     return {
         "week": {"from": wednesday.isoformat(), "to": week_end.isoformat()},
         "showtimes_from": first_day.isoformat() if catalog.theater_id else None,
-        "releases": sorted(new, key=order),
-        "rereleases": sorted(rereleases, key=order),
+        "total_releases": len(new),
+        "releases": sorted(new, key=order)[:limit],
+        "rereleases": sorted(rereleases, key=order)[:3],
     }

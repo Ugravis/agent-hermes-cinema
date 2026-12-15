@@ -17,8 +17,10 @@ JUSTWATCH_ATTRIBUTION = "Streaming availability data provided by JustWatch (via 
 INCLUDED = ("flatrate", "free", "ads")
 OFFER_TYPES = (*INCLUDED, "rent", "buy")
 SHOWTIMES_TTL_HOURS = 12
-MAX_PRESS_REVIEWS = 12
-MAX_USER_REVIEWS = 8
+# Keep tool outputs small: they go into the LLM context.
+MAX_PRESS_REVIEWS = 6
+MAX_USER_REVIEWS = 4
+MAX_REVIEW_CHARS = 200
 
 
 class Catalog:
@@ -99,9 +101,13 @@ class Catalog:
             "found": True,
             "allocine_id": allocine_id,
             "title": title,
-            "press": _summary(press, MAX_PRESS_REVIEWS),
+            "press": _summary(
+                [r | {"excerpt": truncate(r["excerpt"], MAX_REVIEW_CHARS)} for r in press],
+                MAX_PRESS_REVIEWS,
+            ),
             "spectators": _summary(
-                [r | {"text": _truncate(r["text"], 300)} for r in users], MAX_USER_REVIEWS
+                [r | {"text": truncate(r["text"], MAX_REVIEW_CHARS)} for r in users],
+                MAX_USER_REVIEWS,
             ),
         }
 
@@ -151,7 +157,7 @@ class Catalog:
         return row[0] if row else self.movie_details(tmdb_id)["title"]
 
 
-def _truncate(text: str | None, max_len: int) -> str | None:
+def truncate(text: str | None, max_len: int) -> str | None:
     return text if not text or len(text) <= max_len else text[: max_len - 1].rstrip() + "…"
 
 
