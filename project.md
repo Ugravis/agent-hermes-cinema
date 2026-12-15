@@ -1,12 +1,12 @@
 # Assistant ciné personnel (agent Hermes)
 
-Agent Hermes installé sur le serveur, qui connaît mes goûts cinéma grâce à Letterboxd et me conseille des films via un canal WhatsApp.
+Agent Hermes installé sur le serveur, qui connaît mes goûts cinéma grâce à Letterboxd et me conseille des films via un bot Telegram.
 
 ## Fonctionnalités
 
 | Fonction | Déclenchement | Contenu |
 |---|---|---|
-| **« Ce soir »** | commande WhatsApp | 5 films disponibles **sur les plateformes de streaming**, classés selon mes goûts et ma watchlist, avec la plateforme et un court résumé des critiques |
+| **« Ce soir »** | commande Telegram | 5 films disponibles **sur les plateformes de streaming**, classés selon mes goûts et ma watchlist, avec la plateforme et un court résumé des critiques |
 | **Sorties nationales du mercredi** | auto, chaque mercredi | les nouveautés en salle qui collent à mes goûts, avec les horaires du CGR local pour les films qui y sont. Résumé des critiques |
 | **Bilan hebdo** | auto, chaque semaine | films vus, notes, stats de la semaine, avec résumé perso |
 | **Bilan mensuel** | auto, chaque mois | stats du mois (nombre, notes moyennes, genres, réalisateurs…), avec résumé perso |
@@ -50,8 +50,8 @@ Petite interface dédiée **uniquement à la gestion du projet** (pas de recomma
 - **Serveur** : le VPS PulseHeberge (Debian), avec Hermes.
 - **Agent** : Hermes Agent, connecté aux deux serveurs MCP.
 - **Base** : SQLite.
-- **WhatsApp** : passerelle intégrée d'Hermes (pont Baileys, type WhatsApp Web) : appairage par QR code (`hermes whatsapp`), aucun compte Meta. Non officielle : risque de blocage, donc numéro dédié conseillé, et liste blanche avec `WHATSAPP_ALLOWED_USERS`.
-- **Envois automatiques** : le cron intégré d'Hermes, qui tourne dans la passerelle et livre directement sur WhatsApp.
+- **Telegram** : passerelle intégrée d'Hermes (`hermes gateway`), bot créé via @BotFather (API officielle, gratuite, aucun numéro dédié). Token dans `TELEGRAM_BOT_TOKEN`, liste blanche avec `TELEGRAM_ALLOWED_USERS` (ID numérique, via @userinfobot), canal de livraison des crons avec `/sethome` ou `TELEGRAM_HOME_CHANNEL`.
+- **Envois automatiques** : le cron intégré d'Hermes, qui tourne dans la passerelle et livre directement sur Telegram (`deliver: telegram`).
 
 ## Rôle du LLM
 
@@ -65,7 +65,7 @@ Petite interface dédiée **uniquement à la gestion du projet** (pas de recomma
 | Résumer les critiques presse et spectateurs | ✅ | |
 | Expliquer en une phrase pourquoi un film me correspond | ✅ | |
 | Rédiger les bilans hebdo/mensuel (« résumé perso ») | ✅ | |
-| Comprendre la commande WhatsApp (« ce soir ») | ✅ | |
+| Comprendre la commande Telegram (« ce soir ») | ✅ | |
 
 **-> Les scripts fournissent des données, et le LLM choisit, résume et rédige**.
 
@@ -76,13 +76,13 @@ Petite interface dédiée **uniquement à la gestion du projet** (pas de recomma
 0. **Initialisation** : structure du repo (`src/hermes_cinema/mcp_servers/letterboxd_taste/`, `mcp_servers/cinema_catalog/`, `admin/`, `db/`, `tests/`), `pyproject.toml` (uv), `.gitignore` (`.env`, `*.db`, exports CSV), `.env.example` (clé TMDB, etc.), README, création du dépôt GitHub et premier push.
 1. **Base de goûts** : schéma SQLite, import CSV Letterboxd, refresh RSS, enrichissement TMDB.
 2. **Interface admin** : import CSV, consultation de la base, état des sources.
-3. **MCP `letterboxd-taste`** + **bilans hebdo/mensuel** (cron Hermes → WhatsApp).
+3. **MCP `letterboxd-taste`** + **bilans hebdo/mensuel** (cron Hermes → Telegram).
 4. **MCP `cinema-catalog`** (TMDB) + **« Ce soir »**.
 5. **Sorties du mercredi** + séances CGR via AlloCiné.
 6. **Critiques AlloCiné**.
 
 ## Points d'attention
 
-- Le scraping (Letterboxd watchlist, AlloCiné) peut casser si les sites changent : prévoir des tests simples (smoke test quotidien) et un message d'erreur clair sur WhatsApp.
+- Le scraping (Letterboxd watchlist, AlloCiné) peut casser si les sites changent : prévoir des tests simples (smoke test quotidien) et un message d'erreur clair sur Telegram.
 - Rester léger sur la fréquence des requêtes, s'appuyer sur le cache SQLite.
 - Ne jamais commiter `.env`, la base SQLite ni les exports CSV Letterboxd.
