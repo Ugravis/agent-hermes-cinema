@@ -13,7 +13,7 @@ server = MCPServer(
     "cinema-catalog",
     instructions=(
         "External film data for France: TMDB film sheets, streaming availability, "
-        "local cinema showtimes (AlloCiné) and "
+        "local cinema showtimes, weekly releases and reviews (AlloCiné) and "
         "tonight's watchlist picks. "
         "When showing streaming platforms to the user, credit JustWatch."
     ),
@@ -92,6 +92,19 @@ def releases_this_week(showtime_days: int = 3) -> dict:
         return releases.week_releases(
             catalog.conn, catalog, showtime_days=max(0, min(showtime_days, 7))
         )
+
+
+@server.tool()
+def reviews(title: str, year: int | None = None, allocine_id: int | None = None) -> dict:
+    """Press and spectator reviews of a film from AlloCiné, to summarise what critics say.
+
+    Give the French title (and the year to disambiguate), or an `allocine_id` from
+    showtimes or releases_this_week. Returns the average rating out of 5 and excerpts for the
+    press (all reviews) and spectators (latest page of reviews only). `found` is false when
+    no film matches the title.
+    """
+    with _catalog() as catalog:
+        return catalog.reviews(title, year, allocine_id)
 
 
 def main() -> None:

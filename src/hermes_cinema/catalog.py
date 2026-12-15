@@ -7,7 +7,7 @@ from datetime import date
 
 from hermes_cinema import cache
 from hermes_cinema.config import settings
-from hermes_cinema.sources.allocine import AllocineClient
+from hermes_cinema.sources.allocine import AllocineClient, best_match, normalize_title
 from hermes_cinema.sources.tmdb import TmdbClient
 
 REGION = "FR"
@@ -17,6 +17,8 @@ JUSTWATCH_ATTRIBUTION = "Streaming availability data provided by JustWatch (via 
 INCLUDED = ("flatrate", "free", "ads")
 OFFER_TYPES = (*INCLUDED, "rent", "buy")
 SHOWTIMES_TTL_HOURS = 12
+MAX_PRESS_REVIEWS = 12
+MAX_USER_REVIEWS = 8
 
 
 class Catalog:
@@ -71,6 +73,38 @@ class Catalog:
             lambda: self.allocine.week_releases(wednesday),
         )
 
+    def reviews(self, title: str, year: int | None = None, allocine_id: int | None = None) -> dict:
+        """AlloCiné press and spectator reviews of a film, found by title (and year) or id."""
+        if allocine_id is None:
+            results = cache.cached(
+                self.conn,
+                f"allocine:search:{normalize_title(title)}",
+                lambda: self.allocine.search(title),
+            )
+            match = best_match(results, title, year)
+            if match is None:
+                return {"found": False, "query": title}
+            allocine_id, title = match["allocine_id"], match["title"]
+        press = cache.cached(
+            self.conn,
+            f"allocine:press:{allocine_id}",
+            lambda: self.allocine.press_reviews(allocine_id),
+        )
+        users = cache.cached(
+            self.conn,
+            f"allocine:users:{allocine_id}",
+            lambda: self.allocine.user_reviews(allocine_id),
+        )
+        return {
+            "found": True,
+            "allocine_id": allocine_id,
+            "title": title,
+            "press": _summary(press, MAX_PRESS_REVIEWS),
+            "spectators": _summary(
+                [r | {"text": _truncate(r["text"], 300)} for r in users], MAX_USER_REVIEWS
+            ),
+        }
+
     def movie_details(self, tmdb_id: int) -> dict:
         """Compact French film sheet: titles, year, genres, directors, cast, synopsis, rating."""
         return cache.cached(
@@ -115,6 +149,20 @@ class Catalog:
             "SELECT coalesce(title_fr, lb_title) FROM films WHERE tmdb_id = ?", (tmdb_id,)
         ).fetchone()
         return row[0] if row else self.movie_details(tmdb_id)["title"]
+
+
+def _truncate(text: str | None, max_len: int) -> str | None:
+    return text if not text or len(text) <= max_len else text[: max_len - 1].rstrip() + "…"
+
+
+def _summary(reviews: list[dict], limit: int) -> dict:
+    """Count and average over all reviews, plus the first `limit` of them."""
+    ratings = [r["rating"] for r in reviews if r.get("rating") is not None]
+    return {
+        "count": len(reviews),
+        "average_rating": round(sum(ratings) / len(ratings), 2) if ratings else None,
+        "reviews": reviews[:limit],
+    }
 
 
 def _details(client: TmdbClient, tmdb_id: int) -> dict:
