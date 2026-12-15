@@ -218,3 +218,21 @@ def test_showtimes_tool_cached(conn, monkeypatch):
     assert payload["films"][0]["showtimes"] == ["14:00 VF ICE", "17:15 VOST", "20:30 VF"]
     asyncio.run(server.server.call_tool("showtimes", {"day": "2026-12-16"}))
     assert len(calls) == 1  # second call served from cache
+
+
+def test_reviews_by_title_cached(conn):
+    calls = []
+
+    def counting():
+        calls.append(1)
+        return client()
+
+    catalog = Catalog(conn, platforms="", allocine_factory=counting, theater_id="P0001")
+    result = catalog.reviews("Changer l'eau des fleurs", 2026)
+    assert (result["found"], result["allocine_id"]) == (True, 1000018371)
+    assert result["press"]["count"] == 2
+    assert result["press"]["average_rating"] == 3.25
+    assert result["spectators"]["reviews"][0]["rating"] == 4.5
+    assert catalog.reviews("Changer l'eau des fleurs", 2026) == result
+    assert catalog.reviews("Nothing like it") == {"found": False, "query": "Nothing like it"}
+    assert len(calls) == 1  # one client, built lazily on the first miss
