@@ -14,7 +14,13 @@ def main(argv: list[str] | None = None) -> None:
     p_csv.add_argument("path")
     sub.add_parser("refresh-rss", help="update the diary from the Letterboxd RSS feed")
     sub.add_parser("enrich", help="resolve TMDB ids and fetch film metadata")
+    sub.add_parser("mcp-taste", help="run the letterboxd-taste MCP server (stdio)")
     args = parser.parse_args(argv)
+
+    if args.command == "mcp-taste":
+        from hermes_cinema.mcp_servers.letterboxd_taste.server import main as serve
+
+        return serve()
 
     conn = db.connect()
     if args.command == "init-db":
