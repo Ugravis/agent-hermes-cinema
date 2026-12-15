@@ -63,6 +63,16 @@ Each skill is also a slash command, to run a scheduled message on demand from Te
 `/ce_soir`, `/sorties_mercredi`, `/bilan_hebdo`, `/bilan_mensuel` (Hermes maps `_` to `-`).
 Plain requests work too: "bilan du mois", "sorties de la semaine".
 
+Telegram shows at most 60 commands in its menu. To keep these four on top, add under
+`platforms.telegram` in `~/.hermes/config.yaml`, then `hermes gateway restart`:
+
+```yaml
+    extra:
+      command_menu:
+        priority_mode: prepend
+        priority: [ce-soir, sorties-mercredi, bilan-hebdo, bilan-mensuel]
+```
+
 To make every reply French, add to `~/.hermes/SOUL.md` (the persona injected in every
 conversation), then `hermes gateway restart`:
 
